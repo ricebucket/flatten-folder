@@ -1,5 +1,6 @@
 #!/bin/bash
-# Builds a folder of sample files for trying Flatten Folder by hand (see "HOW TO TEST.txt" inside).
+# Builds a folder of sample files for trying Flatten Folder by hand (see "HOW TO TEST.txt" inside,
+# or "测试说明.txt" in Chinese).
 #
 #   scripts/make-test-folder.sh                      # creates ~/Flatten Folder Test
 #   scripts/make-test-folder.sh ~/Desktop/Try-It     # or somewhere else

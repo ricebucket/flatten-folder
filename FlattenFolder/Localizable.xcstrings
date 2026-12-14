@@ -333,6 +333,17 @@
         }
       }
     },
+    "Drag it into Applications, then open it from there. Its Finder extension may not work from where it is now." : {
+      "comment" : "Welcome window, when the app runs from its disk image, Downloads or another temporary place.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将它拖到“应用程序”文件夹，然后从那里打开。在当前位置，它的访达扩展可能无法正常工作。"
+          }
+        }
+      }
+    },
     "Edit" : {
       "localizations" : {
         "zh-Hans" : {
@@ -534,6 +545,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最小化"
+          }
+        }
+      }
+    },
+    "Move Flatten Folder into your Applications folder first." : {
+      "comment" : "Welcome window, when the app runs from its disk image, Downloads or another temporary place.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先将“展平文件夹”移到“应用程序”文件夹。"
           }
         }
       }

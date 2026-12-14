@@ -5,6 +5,8 @@ import SwiftUI
 @MainActor
 final class WelcomeModel: ObservableObject {
     @Published var extensionEnabled = FIFinderSyncController.isExtensionEnabled
+    /// Opened from the disk image, Downloads or another place it shouldn't run from.
+    let isInTemporaryPlace = AppLocation.isTemporary
 
     func refresh() {
         extensionEnabled = FIFinderSyncController.isExtensionEnabled
@@ -15,6 +17,7 @@ final class WelcomeModel: ObservableObject {
 @MainActor
 final class WelcomeWindowController: NSWindowController, NSWindowDelegate {
     var onClose: (() -> Void)?
+    private let model: WelcomeModel
 
     init(chooseFolder: @escaping () -> Void) {
         let model = WelcomeModel()
@@ -22,6 +25,7 @@ final class WelcomeWindowController: NSWindowController, NSWindowDelegate {
         window.title = String(localized: "Flatten Folder")
         window.isReleasedWhenClosed = false
         window.contentViewController = NSHostingController(rootView: WelcomeView(model: model, chooseFolder: chooseFolder))
+        self.model = model
         super.init(window: window)
         window.center()
         window.delegate = self
@@ -31,6 +35,11 @@ final class WelcomeWindowController: NSWindowController, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         onClose?()
+    }
+
+    /// Shows whether the Finder extension is on now, e.g. after the app has switched it on.
+    func refreshStatus() {
+        model.refresh()
     }
 }
 
@@ -52,26 +61,26 @@ struct WelcomeView: View {
                 }
             }
 
-            GroupBox {
-                HStack(spacing: 10) {
-                    Image(systemName: model.extensionEnabled ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                        .font(.title2)
-                        .foregroundStyle(model.extensionEnabled ? Color.green : Color.orange)
-                    VStack(alignment: .leading, spacing: 2) {
-                        (model.extensionEnabled ? Text("The Finder extension is on.") : Text("The Finder extension is off."))
-                            .fontWeight(.medium)
-                        if !model.extensionEnabled {
-                            Text("Turn on “Flatten Folder” in System Settings › General › Login Items & Extensions.")
+            if model.isInTemporaryPlace {
+                GroupBox {
+                    HStack(spacing: 10) {
+                        Image(systemName: "exclamationmark.circle.fill")
+                            .font(.title2)
+                            .foregroundStyle(Color.orange)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Move Flatten Folder into your Applications folder first.")
+                                .fontWeight(.medium)
+                            Text("Drag it into Applications, then open it from there. Its Finder extension may not work from where it is now.")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
+                        Spacer()
                     }
-                    Spacer()
-                    Button("Extension Settings…") {
-                        FIFinderSyncController.showExtensionManagementInterface()
-                    }
+                    .padding(6)
                 }
-                .padding(6)
+            } else {
+                extensionStatus
             }
 
             VStack(alignment: .leading, spacing: 8) {
@@ -94,6 +103,30 @@ struct WelcomeView: View {
         .frame(width: 560)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             model.refresh()
+        }
+    }
+
+    private var extensionStatus: some View {
+        GroupBox {
+            HStack(spacing: 10) {
+                Image(systemName: model.extensionEnabled ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                    .font(.title2)
+                    .foregroundStyle(model.extensionEnabled ? Color.green : Color.orange)
+                VStack(alignment: .leading, spacing: 2) {
+                    (model.extensionEnabled ? Text("The Finder extension is on.") : Text("The Finder extension is off."))
+                        .fontWeight(.medium)
+                    if !model.extensionEnabled {
+                        Text("Turn on “Flatten Folder” in System Settings › General › Login Items & Extensions.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Spacer()
+                Button("Extension Settings…") {
+                    FIFinderSyncController.showExtensionManagementInterface()
+                }
+            }
+            .padding(6)
         }
     }
 }

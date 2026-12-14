@@ -15,6 +15,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        ExtensionSetup.turnOnOnce { [weak self] in self?.welcomeWindow?.refreshStatus() }
+
         // Opened by hand rather than by the extension: explain how to use it.
         let isDefaultLaunch = notification.userInfo?[NSApplication.launchIsDefaultUserInfoKey] as? Bool ?? true
         if isDefaultLaunch && currentSession == nil && pendingFolders.isEmpty {

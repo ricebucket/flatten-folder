@@ -1,13 +1,25 @@
 # Flatten Folder — a Finder extension
 
+**English** · [简体中文](README.zh-Hans.md)
+
 Right-click a folder in Finder and choose **Flatten Folder…**. Every file in the folder's
 subfolders (at any depth) is moved directly into the folder, and the subfolders left empty are
-moved to the Trash. Roughly what these do, minus the sharp edges:
+moved to the Trash.
 
-```sh
-find . -mindepth 2 -type f -exec mv -i {} . \;
-find . -type d -empty -delete
-```
+## Install
+
+1. Download the `.dmg` file from the [releases page](https://github.com/ricebucket/flatten-folder-finder-extension/releases), open it, and drag **Flatten Folder**
+   onto **Applications**.
+2. Open Flatten Folder from your Applications folder. The first time, macOS refuses to open it
+   because it isn't notarized by Apple; close that message.
+3. Open System Settings › Privacy & Security, scroll down to the note that Flatten Folder was
+   blocked, click **Open Anyway**, and confirm.
+4. The app opens and turns on its Finder extension. In Finder, right-click a folder and choose
+   **Flatten Folder…**.
+
+It needs a Mac with Apple silicon and macOS 14 or later. Opened straight from the disk image or from
+Downloads, the app asks you to move it into Applications first. To uninstall it, quit it and drag it
+from Applications to the Trash.
 
 ## What happens
 
@@ -105,6 +117,9 @@ The text is in String Catalogs, which Xcode edits: `Localizable.xcstrings` in `F
 `FinderExtension/` and `FlattenCore/Sources/FlattenCore/`, and `InfoPlist.xcstrings` (the app's
 name) in the first two.
 
+This README is also in Simplified Chinese ([README.zh-Hans.md](README.zh-Hans.md)), and the test
+folder's instructions come in both languages (see [Tests](#tests)).
+
 ## Requirements
 
 - A Mac with Apple silicon (the build is arm64 only) running macOS 14 or later (built and tested on macOS 27).
@@ -119,10 +134,20 @@ scripts/install.sh    # copies it to ~/Applications and turns on the Finder exte
 
 `install.sh` takes another destination folder as an argument (e.g. `/Applications`). To turn the
 extension on or off by hand: System Settings › General › Login Items & Extensions, or open the
-app, which shows whether it's on and has a button to the right settings pane.
+app, which shows whether it's on and has a button to the right settings pane. The first time the
+app is opened from an Applications folder, it turns the extension on itself; only that once, so if
+you turn it off, it stays off.
 
-The app is signed "to run locally" (ad hoc), so it runs on the Mac that built it. Opening the app
-directly shows a short welcome window, and its File menu can flatten a folder without Finder.
+To make the disk image for a release (the app and a shortcut to Applications):
+
+```sh
+scripts/make-dmg.sh   # builds the app, then build/Flatten-Folder-<version>.dmg
+```
+
+The app is signed "to run locally" (ad hoc) and isn't notarized: it runs on the Mac that built it,
+and other Macs open it once it's allowed in Privacy & Security (see [Install](#install)). Opening
+the app directly shows a short welcome window, and its File menu can flatten a folder without
+Finder.
 
 The first time you flatten something in Desktop, Documents, Downloads, or on a removable or network
 disk, macOS asks whether *Flatten Folder* may access it.
@@ -156,8 +181,9 @@ scripts/make-test-folder.sh   # creates ~/Flatten Folder Test (or pass another p
 
 It holds a small *Edge Cases* folder (clashing names, hidden files, a package, links, unicode
 names, folders with only `.DS_Store`), a *Many Files* folder with 3,000 photos, a few items that
-must not offer the menu item, and `HOW TO TEST.txt` with what to expect. Every file is dated, and
-each photo shows the folder it came from. The script won't touch a folder that already exists.
+must not offer the menu item, and `HOW TO TEST.txt` with what to expect (`测试说明.txt` in
+Chinese). Every file is dated, and each photo shows the folder it came from. The script won't
+touch a folder that already exists.
 
 ## How it fits together
 
@@ -167,19 +193,22 @@ FlattenFolder/     the app: confirmation, progress and results windows, and AppI
                    icon, an Icon Composer document; Xcode also makes a plain icon for macOS 14–15)
 FlattenCore/       Swift package with the scanning, moving and trashing logic, and its tests
 Config/            Info.plists and the extension's entitlements
-scripts/           build, test, install, uninstall, make a test folder
+scripts/           build, test, install, uninstall, make a test folder or a release disk image
 ```
 
 The extension can't move files (app extensions must be sandboxed), so it opens
 `flattenfolder://flatten?path=…` with its containing app, which does the work. That URL can't do
 anything by itself: the app always shows the confirmation first.
 
-Bundle identifiers start with `local.flattenfolder` (the `BUNDLE_ID_PREFIX` build setting).
+The bundle identifiers are `io.github.ricebucket.FlattenFolder` and
+`io.github.ricebucket.FlattenFolder.FinderExtension` (the `BUNDLE_ID_PREFIX` build setting is the
+first part). macOS keys folder permissions and the extension's on/off switch to them, so they
+shouldn't change between releases.
 
 ## Troubleshooting
 
 - **No menu item:** check the extension is on (open the app). Confirm only one copy is registered
-  with `pluginkit -m -v -i local.flattenfolder.FlattenFolder.FinderExtension`; a leading `+`
+  with `pluginkit -m -v -i io.github.ricebucket.FlattenFolder.FinderExtension`; a leading `+`
   means enabled; `(no matches)` means the registration was lost, so run `scripts/install.sh`
   again. Rebuilding registers the copy in `build/` again, so re-run `scripts/install.sh` after
   each build.
@@ -189,7 +218,7 @@ Bundle identifiers start with `local.flattenfolder` (the `BUNDLE_ID_PREFIX` buil
 - **The app's icon is a blank grid:** macOS caches an app's icon by the date of its `.app`
   folder, which a rebuild doesn't change. `scripts/install.sh` updates that date on every
   install; for a copy put somewhere else by hand, run `touch` on the `.app`.
-- **Logs:** `log stream --predicate 'subsystem BEGINSWITH "local.flattenfolder"'`.
+- **Logs:** `log stream --predicate 'subsystem BEGINSWITH "io.github.ricebucket.FlattenFolder"'`.
 
 ## License
 

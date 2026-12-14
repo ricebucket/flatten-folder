@@ -227,4 +227,49 @@ try text("HOW TO TEST.txt", """
        • Press Command-Q while Many Files is being flattened: the app won't quit half-way.
     """, date(2020, 1, 1))
 
+try text("测试说明.txt", """
+    展平文件夹：可以试试这些
+    ========================
+
+    这里的一切都是示例数据，可以放心展平。若要重新开始，请将整个文件夹移到废纸篓，然后再次运行
+    scripts/make-test-folder.sh。
+
+    1. Edge Cases（小型，每种情况各一个）
+       右键点按“Edge Cases”，选取“展平文件夹…”，然后点按“展平”。
+       结果窗口应显示：已移动 19 个项目（8 个已重命名） · 17 个空文件夹已移到废纸篓。
+
+       然后查看其中的内容（在访达中按 Command-Shift-句点可显示隐藏文件）：
+       • 重名的文件会加上编号，离顶层最近的文件保留原名：
+           notes.txt 不变；Work/notes.txt → notes-2.txt；Work/Archive/2018/notes.txt → notes-3.txt
+           7 月 1 日的 IMG_0001.JPG 和 IMG_0002.JPG 保留原名；7 月 2 日的变为
+           IMG_0001-2.JPG 和 IMG_0002-2.JPG；7 月 3 日的变为 IMG_0001-3.JPG。
+           选中一张照片并按空格键：图上会显示它来自的文件夹和日期。
+           2018 年的 backup.tar.gz 不变；2019 年的那个 → backup-2.tar.gz
+           Work/README.md → README-2.md，因为 Readme.md 已经在那里（Mac 磁盘上的名称不区分大小写）。
+           两个 café.txt 文件的 Unicode 写法不同，但算作同一个名称：其中一个变为 café-2.txt。
+       • 日期不变：列表视图中的“修改日期”仍显示 2018 年到 2023 年。
+       • 隐藏文件也会移动：.secret，以及隐藏文件夹 .config 中的 settings.json。
+       • Report.rtfd 是一个包，所以会整体移动（可以用“文本编辑”打开）。
+       • “Shortcut to notes”仍可正常使用。“Relative link (will break)”原本指向 ../Readme.md，
+         从它的新位置看，这个目标位于文件夹之外：链接会按原样移动。
+       • 清空的文件夹都在废纸篓中，包括“Only DS_Store”（其中只有访达的 .DS_Store 文件）
+         和 Empty/Nested/Deeper。
+
+    2. Many Files（30 个日期文件夹中共 3,000 张照片，每个名称都用了 30 次）
+       应显示：已移动 3,000 个项目（2,900 个已重命名） · 32 个空文件夹已移到废纸篓。
+       结果窗口会列出全部项目；可以使用其中的过滤栏和“已重命名”标签。
+       若要试试“停止”，请在文件移动时点按它：尚未移动的内容会留在原处，也不会移除任何文件夹。
+
+    3. 右键点按以下项目时，不应出现“展平文件夹…”：
+       • Not a folder.txt（一个文件）
+       • A package.rtfd（访达将包视为文件）
+       • Link to Edge Cases（一个链接，不是文件夹）
+       • 同时选中的 Edge Cases 和 Many Files（一次只能展平一个文件夹）
+
+    4. 还可以试试：
+       • 在确认对话框中点按“取消”：什么都不会改变。
+       • 再次展平 Edge Cases：它已没有子文件夹，所以没有可展平的内容。
+       • 在展平 Many Files 的过程中按 Command-Q：App 不会中途退出。
+    """, date(2020, 1, 1))
+
 print("Created \(root.path)")
