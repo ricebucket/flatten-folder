@@ -1,0 +1,1 @@
+# flatten-folder-finder-extension
