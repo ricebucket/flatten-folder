@@ -1,0 +1,35 @@
+{
+  "fill": {
+    "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "arrows.svg",
+          "name": "arrows",
+          "glass": false
+        },
+        {
+          "image-name": "folder.svg",
+          "name": "folder",
+          "glass": false
+        }
+      ]
+    },
+    {
+      "layers": [
+        {
+          "image-name": "background.svg",
+          "name": "background",
+          "glass": false
+        }
+      ]
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  }
+}

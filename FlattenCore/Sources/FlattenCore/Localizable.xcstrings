@@ -1,0 +1,695 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ and %lld more" : {
+      "comment" : "After a list of names: how many more there are.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@及另外 %lld 项"
+          }
+        }
+      }
+    },
+    "%@ isn’t a folder." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@不是文件夹。"
+          }
+        }
+      }
+    },
+    "%@, %@" : {
+      "comment" : "Joins names in a list.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@、%@"
+          }
+        }
+      }
+    },
+    "%lld empty folders" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld empty folder"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld empty folders"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个空文件夹"
+          }
+        }
+      }
+    },
+    "%lld items" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld items"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个项目"
+          }
+        }
+      }
+    },
+    "(with its metadata file %@)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "（连同其元数据文件%@）"
+          }
+        }
+      }
+    },
+    "Couldn’t inspect this item (%@); it stays where it is." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法检查此项目（%@），它会保留在原处。"
+          }
+        }
+      }
+    },
+    "Couldn’t move this empty folder to the Trash: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法将此空文件夹移到废纸篓：%@"
+          }
+        }
+      }
+    },
+    "Couldn’t move this item: %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法移动此项目：%@。"
+          }
+        }
+      }
+    },
+    "Couldn’t move this “._” metadata file: %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法移动此“._”元数据文件：%@。"
+          }
+        }
+      }
+    },
+    "Couldn’t read %@: %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取%@：%@。"
+          }
+        }
+      }
+    },
+    "Couldn’t read this folder (%@), so it and its contents stay where they are." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取此文件夹（%@），因此它及其内容会保留在原处。"
+          }
+        }
+      }
+    },
+    "Cross-device link" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跨设备链接"
+          }
+        }
+      }
+    },
+    "Date: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日期：%@"
+          }
+        }
+      }
+    },
+    "Device not configured" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设备未配置"
+          }
+        }
+      }
+    },
+    "Directory not empty" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目录不为空"
+          }
+        }
+      }
+    },
+    "Disc quota exceeded" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "超出磁盘配额"
+          }
+        }
+      }
+    },
+    "File exists" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件已存在"
+          }
+        }
+      }
+    },
+    "File name too long" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件名过长"
+          }
+        }
+      }
+    },
+    "Flatten Folder report" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展平文件夹报告"
+          }
+        }
+      }
+    },
+    "Folder kept: it still contains %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保留文件夹：其中仍有%@。"
+          }
+        }
+      }
+    },
+    "Folder: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件夹：%@"
+          }
+        }
+      }
+    },
+    "Illegal byte sequence" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "非法的字节序列"
+          }
+        }
+      }
+    },
+    "Input/output error" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入/输出错误"
+          }
+        }
+      }
+    },
+    "Invalid argument" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无效的参数"
+          }
+        }
+      }
+    },
+    "Is a directory" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是目录"
+          }
+        }
+      }
+    },
+    "It can’t be read (%@)." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取它（%@）。"
+          }
+        }
+      }
+    },
+    "It contains your home folder." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它包含你的个人文件夹。"
+          }
+        }
+      }
+    },
+    "It isn’t a file on this Mac." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它不是这台 Mac 上的文件。"
+          }
+        }
+      }
+    },
+    "It isn’t a folder." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它不是文件夹。"
+          }
+        }
+      }
+    },
+    "It’s a folder macOS manages for your account." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它是 macOS 为你的账户管理的文件夹。"
+          }
+        }
+      }
+    },
+    "It’s a package (like an app), which Finder shows as a file." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它是一个包（如应用），访达会将其显示为文件。"
+          }
+        }
+      }
+    },
+    "It’s a package, which Finder shows as a file." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它是一个包，访达会将其显示为文件。"
+          }
+        }
+      }
+    },
+    "It’s a symbolic link, not a folder." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它是符号链接，不是文件夹。"
+          }
+        }
+      }
+    },
+    "It’s a system folder." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它是系统文件夹。"
+          }
+        }
+      }
+    },
+    "It’s in the Trash." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它在废纸篓中。"
+          }
+        }
+      }
+    },
+    "It’s inside a system folder." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它位于系统文件夹中。"
+          }
+        }
+      }
+    },
+    "It’s the top level of a cloud storage drive." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它是云存储驱动器的顶层。"
+          }
+        }
+      }
+    },
+    "It’s the top level of a disk or volume." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它是磁盘或宗卷的顶层。"
+          }
+        }
+      }
+    },
+    "It’s the top level of the startup disk." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它是启动磁盘的顶层。"
+          }
+        }
+      }
+    },
+    "It’s your home folder." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它是你的个人文件夹。"
+          }
+        }
+      }
+    },
+    "Moved %@ into %@ (%lld renamed):" : {
+      "comment" : "First %@ is a number of items, second the folder’s name in quotes.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已将 %@移入%@（%lld 个已重命名）："
+          }
+        }
+      }
+    },
+    "Moved %@ to the Trash:" : {
+      "comment" : "%@ is a number of empty folders.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已将 %@移到废纸篓："
+          }
+        }
+      }
+    },
+    "Names in \"straight quotes\" have unusual characters, written as escapes: \\\" for \", \\\\ for \\, \\n for a line break, \\r for a carriage return, \\t for a tab, \\uXXXX for character U+XXXX." : {
+      "comment" : "Explains how the report writes names with unusual characters. Keep the escapes as they are.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "带\"直引号\"的名称含有特殊字符，以转义形式写出：\\\" 表示 \"，\\\\ 表示 \\，\\n 表示换行，\\r 表示回车，\\t 表示制表符，\\uXXXX 表示字符 U+XXXX。"
+          }
+        }
+      }
+    },
+    "No folders were moved to the Trash." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未将任何文件夹移到废纸篓。"
+          }
+        }
+      }
+    },
+    "No space left on device" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设备上没有剩余空间"
+          }
+        }
+      }
+    },
+    "No such file or directory" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有该文件或目录"
+          }
+        }
+      }
+    },
+    "Not a directory" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不是目录"
+          }
+        }
+      }
+    },
+    "Not moved to the Trash: a final check found it is no longer empty." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未移到废纸篓：最终检查发现它已不再为空。"
+          }
+        }
+      }
+    },
+    "Nothing was moved into %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未将任何项目移入%@。"
+          }
+        }
+      }
+    },
+    "Operation not permitted" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不允许的操作"
+          }
+        }
+      }
+    },
+    "Operation not supported" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不支持该操作"
+          }
+        }
+      }
+    },
+    "Operation timed out" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "操作超时"
+          }
+        }
+      }
+    },
+    "Permission denied" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "权限被拒绝"
+          }
+        }
+      }
+    },
+    "Problems (%lld):" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "问题（%lld）："
+          }
+        }
+      }
+    },
+    "Read-only file system" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只读文件系统"
+          }
+        }
+      }
+    },
+    "Resource busy" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "资源正忙"
+          }
+        }
+      }
+    },
+    "Resource temporarily unavailable" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "资源暂时不可用"
+          }
+        }
+      }
+    },
+    "Skipped: it’s a separate disk or volume." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已跳过：它是另一个磁盘或宗卷。"
+          }
+        }
+      }
+    },
+    "Stale NFS file handle" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NFS 文件句柄已失效"
+          }
+        }
+      }
+    },
+    "Stopped before finishing: %lld items were not moved, and no folders were removed." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Stopped before finishing: %lld item was not moved, and no folders were removed."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Stopped before finishing: %lld items were not moved, and no folders were removed."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在完成前已停止：%lld 个项目未移动，也未移除任何文件夹。"
+          }
+        }
+      }
+    },
+    "Too many levels of symbolic links" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "符号链接层级过多"
+          }
+        }
+      }
+    },
+    "[renamed: %@ was taken]" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[已重命名：%@已被占用]"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

@@ -1,1 +1,196 @@
-# flatten-folder-finder-extension
+# Flatten Folder — a Finder extension
+
+Right-click a folder in Finder and choose **Flatten Folder…**. Every file in the folder's
+subfolders (at any depth) is moved directly into the folder, and the subfolders left empty are
+moved to the Trash. Roughly what these do, minus the sharp edges:
+
+```sh
+find . -mindepth 2 -type f -exec mv -i {} . \;
+find . -type d -empty -delete
+```
+
+## What happens
+
+1. **The menu item** appears only when exactly one plain folder is selected. Not for files,
+   packages (apps, bundles), symbolic links, several selected items, or the places listed under
+   *Safety* below.
+2. **Confirmation.** The app asks *Flatten “folder”?* and nothing changes until you click
+   **Flatten**. A folder with no subfolders gets a note that there's nothing to flatten instead.
+3. **Moving.** Every file in a subfolder moves into the folder:
+   - Files already directly in the folder are not touched.
+   - Name clashes get a number: `photo.jpg` → `photo-2.jpg`, `photo-3.jpg`, … (`archive-2.tar.gz`,
+     `.env-2`, `README-2`). Shallower files are moved first, so the file nearest the top keeps
+     its name. Clashes are detected by the file system itself, so `Readme.md`/`README.md` clash on
+     case-insensitive disks, and nothing is ever overwritten (moves use `RENAME_EXCL`).
+   - Modification and creation dates don't change: items are renamed in place, never copied.
+   - Hidden files move too, except Finder's own folder metadata: `.DS_Store`, `Icon\r` (a
+     folder's custom icon) and `.localized`. These stay with their folder.
+   - Packages (`.app`, `.rtfd`, `.photoslibrary`, …) move whole and are never opened up.
+   - Symbolic links move as links; their targets are never touched. A link with a relative
+     target may then point somewhere else.
+   - On exFAT/FAT disks (camera cards, USB sticks) each file's hidden `._name` metadata file stays
+     paired with it under the matching new name.
+4. **Removing empty folders.** A subfolder holding nothing but that Finder metadata and empty
+   subfolders counts as empty. Each empty branch goes to the Trash as one item, with its nested
+   folders inside it, so Finder's Trash stays tidy. Right before each folder is trashed it is
+   checked again from scratch; if anything has appeared, it is kept. Folders are only ever moved
+   to the Trash, never deleted.
+5. **Report.** A window lists every moved item (renames highlighted, with the reason), every
+   removed folder and every problem. It is filterable and searchable, built for tens of thousands
+   of rows. Double-click a row to show it in Finder. **Save Report…** writes it as a text file
+   (see [The report file](#the-report-file)), and **Copy Report** copies the same text.
+
+Anything that can't be moved (a locked file, an unreadable folder, a folder on another disk) is
+left where it is, along with the folders containing it, and listed under *Problems*.
+
+## The report file
+
+The report is written for people to read, and a script can still pick out every name in it
+exactly:
+
+```
+Flatten Folder report
+Folder: /Users/you/Pictures/Trip
+Date: December 14, 2026 at 10:41:07 AM
+Names in "straight quotes" have unusual characters, written as escapes: \" for ", \\ for \, \n for a line break, \r for a carriage return, \t for a tab, \uXXXX for character U+XXXX.
+
+Moved 3 items into “Trip” (1 renamed):
+  Day 1/IMG_0001.JPG  →  IMG_0001.JPG
+  Day 2/IMG_0001.JPG  →  IMG_0001-2.JPG    [renamed: “IMG_0001.JPG” was taken]
+  "Day 2/Notes/a → b.txt"  →  "a → b.txt"
+
+Moved 3 empty folders to the Trash:
+  Day 1
+  Day 2
+  Day 2/Notes
+```
+
+- Each moved item, trashed folder and problem is one line, indented two spaces:
+  `old path  →  new name`, `folder path`, or `path  —  what went wrong`. Paths are relative to
+  the flattened folder. When nothing was moved or trashed, that section is a single sentence
+  instead ("Nothing was moved…"); when there are no problems, there is no Problems section.
+- A name appears as it is unless something in it could be misread: `→`, a straight or curly
+  double quote, a backslash, a line break, a tab or another control or invisible character (such
+  as a right-to-left mark), two spaces in a row, or a space at either end. Then the whole name or
+  path is in straight double quotes, with `\"`, `\\`, `\n`, `\r`, `\t` and `\uXXXX` escapes, the
+  way git shows such file names, and the header line above explains this. A quoted name is also a
+  valid JSON string, so a script can decode it with a JSON parser (`json.loads` in Python).
+- A name shown as it is never contains two spaces in a row, so two spaces always end it. Anything
+  after four more spaces, like `[renamed: …]`, is a note for people.
+- A problem with the folder as a whole, such as being stopped part-way, is a line in the header.
+- Names keep their exact characters (an accented letter stays composed or decomposed, as it is on
+  disk), so compare them as UTF-8 bytes.
+- The words are in the app's language (see [Languages](#languages)); names, paths and the `→`
+  and `—` separators are the same in every language.
+
+## Safety
+
+- Nothing moves before you confirm, and you can stop part-way (no folders are removed then).
+- Folders it refuses to flatten: the top level of any disk, your home folder (and its parents),
+  `~/Library`, the iCloud Drive and cloud-storage roots, the Trash, and system folders
+  (`/System`, `/Library`, `/Applications`, `/usr`, …).
+- It never crosses into another disk mounted inside the folder.
+
+## Languages
+
+The app, the Finder menu item and the report are in English and Simplified Chinese, where the app
+is called 展平文件夹. They follow the language set in System Settings › General › Language &
+Region. To see the Chinese version without changing that, quit the app and open it with:
+
+```sh
+open -a "Flatten Folder" --args -AppleLanguages "(zh-Hans)"
+```
+
+The text is in String Catalogs, which Xcode edits: `Localizable.xcstrings` in `FlattenFolder/`,
+`FinderExtension/` and `FlattenCore/Sources/FlattenCore/`, and `InfoPlist.xcstrings` (the app's
+name) in the first two.
+
+## Requirements
+
+- A Mac with Apple silicon (the build is arm64 only) running macOS 14 or later (built and tested on macOS 27).
+- Xcode, to build. The scripts call it through `DEVELOPER_DIR`, so `xcode-select` can stay as it is.
+
+## Build, install, enable
+
+```sh
+scripts/build.sh      # builds build/DerivedData/Build/Products/Release/Flatten Folder.app
+scripts/install.sh    # copies it to ~/Applications and turns on the Finder extension
+```
+
+`install.sh` takes another destination folder as an argument (e.g. `/Applications`). To turn the
+extension on or off by hand: System Settings › General › Login Items & Extensions, or open the
+app, which shows whether it's on and has a button to the right settings pane.
+
+The app is signed "to run locally" (ad hoc), so it runs on the Mac that built it. Opening the app
+directly shows a short welcome window, and its File menu can flatten a folder without Finder.
+
+The first time you flatten something in Desktop, Documents, Downloads, or on a removable or network
+disk, macOS asks whether *Flatten Folder* may access it.
+
+## Uninstall
+
+```sh
+scripts/uninstall.sh  # turns off the extension and removes ~/Applications/Flatten Folder.app
+```
+
+## Tests
+
+```sh
+scripts/test.sh
+```
+
+The engine (`FlattenCore`) has its own tests that build throwaway folder trees and use a fake
+Trash. They cover renames, timestamps, packages, symlinks, hidden files, `.DS_Store`, AppleDouble
+files, locked and unreadable items, cancellation, the final emptiness check, the report (read
+back by a small parser, in English and Chinese) and a 3,000-file run.
+Set `FLATTEN_TEST_DIR` to run them on another file system, e.g. a mounted exFAT disk image. They
+pass on APFS, case-sensitive APFS, HFS+, exFAT and FAT32.
+
+In Xcode: open `FlattenCore/Package.swift` and press ⌘U.
+
+To try the app by hand:
+
+```sh
+scripts/make-test-folder.sh   # creates ~/Flatten Folder Test (or pass another path)
+```
+
+It holds a small *Edge Cases* folder (clashing names, hidden files, a package, links, unicode
+names, folders with only `.DS_Store`), a *Many Files* folder with 3,000 photos, a few items that
+must not offer the menu item, and `HOW TO TEST.txt` with what to expect. Every file is dated, and
+each photo shows the folder it came from. The script won't touch a folder that already exists.
+
+## How it fits together
+
+```
+FinderExtension/   Finder Sync extension (sandboxed): adds the menu item, hands the folder to the app
+FlattenFolder/     the app: confirmation, progress and results windows, and AppIcon.icon (the
+                   icon, an Icon Composer document; Xcode also makes a plain icon for macOS 14–15)
+FlattenCore/       Swift package with the scanning, moving and trashing logic, and its tests
+Config/            Info.plists and the extension's entitlements
+scripts/           build, test, install, uninstall, make a test folder
+```
+
+The extension can't move files (app extensions must be sandboxed), so it opens
+`flattenfolder://flatten?path=…` with its containing app, which does the work. That URL can't do
+anything by itself: the app always shows the confirmation first.
+
+Bundle identifiers start with `local.flattenfolder` (the `BUNDLE_ID_PREFIX` build setting).
+
+## Troubleshooting
+
+- **No menu item:** check the extension is on (open the app). Confirm only one copy is registered
+  with `pluginkit -m -v -i local.flattenfolder.FlattenFolder.FinderExtension`; a leading `+`
+  means enabled; `(no matches)` means the registration was lost, so run `scripts/install.sh`
+  again. Rebuilding registers the copy in `build/` again, so re-run `scripts/install.sh` after
+  each build.
+- **“Flatten Folder…” appears twice:** Finder is talking to two extension processes. Right after
+  an install Finder often starts two; `scripts/install.sh` checks for that, stops both and
+  restarts the extension until there is one. If it still happens, run the script again.
+- **The app's icon is a blank grid:** macOS caches an app's icon by the date of its `.app`
+  folder, which a rebuild doesn't change. `scripts/install.sh` updates that date on every
+  install; for a copy put somewhere else by hand, run `touch` on the `.app`.
+- **Logs:** `log stream --predicate 'subsystem BEGINSWITH "local.flattenfolder"'`.
+
+## License
+
+GPL-3.0; see [LICENSE](LICENSE).
