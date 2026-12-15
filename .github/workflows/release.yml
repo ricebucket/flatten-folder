@@ -1,0 +1,66 @@
+name: Release
+
+# Every push to main publishes a release. On GitHub's Mac with Xcode 27.2 this runs the tests,
+# builds the disk image with the next version number after the newest release (1.0 → 1.0.1 →
+# 1.0.2, …) and publishes it with the note in .github/release-notes.md. If the tests or the build
+# fail, nothing is published. After a release made by hand, such as 1.1, the numbers continue from
+# it (1.1.1, …).
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write  # to create the release and its tag
+
+# One run at a time, so two quick pushes can't take the same number. A push made while a run is
+# waiting replaces the waiting run; the newer run includes its changes anyway.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  release:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # all the tags, to find the newest release
+
+      - name: Choose the version number
+        id: version
+        run: |
+          newest=$(git tag --list 'v*' | grep -E '^v[0-9]+(\.[0-9]+){0,2}$' | sed 's/^v//' | sort -V | tail -1 || true)
+          case "$newest" in
+            "") version=1.0 ;;
+            *.*.*) version="${newest%.*}.$(( ${newest##*.} + 1 ))" ;;
+            *.*) version="$newest.1" ;;
+            *) version="$newest.0.1" ;;
+          esac
+          echo "Newest release: ${newest:-none}. This one: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Run the tests
+        run: scripts/test.sh
+
+      - name: Build the disk image
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: scripts/make-dmg.sh "$VERSION"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "v$VERSION" "build/Flatten-Folder-$VERSION.dmg" \
+            --title "Flatten Folder $VERSION" \
+            --notes-file .github/release-notes.md \
+            --target "$GITHUB_SHA"

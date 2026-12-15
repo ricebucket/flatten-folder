@@ -173,6 +173,13 @@ scripts/make-dmg.sh 1.1   # builds the app as version 1.1, then build/Flatten-Fo
 The version (like `1.1` or `1.1.2`) becomes the app's version and build number; the project
 itself stays at 1.0.
 
+Every push to `main` also publishes a release on GitHub (`.github/workflows/release.yml`). On
+GitHub's Mac with Xcode 27.2 it runs the tests, builds the disk image with the next version number
+after the newest release (1.0 → 1.0.1 → 1.0.2, …) and publishes it, marked Latest, with the note in
+`.github/release-notes.md`. If the tests or the build fail, nothing is published. To move on to a
+version such as 1.1, publish that one by hand (`scripts/make-dmg.sh 1.1`, then a GitHub release
+tagged `v1.1` with the disk image); the automatic releases continue from it (1.1.1, …).
+
 The app is signed "to run locally" (ad hoc) and isn't notarized: it runs on the Mac that built it,
 and other Macs open it once it's allowed in Privacy & Security (see [Install](#install)). Opening
 the app directly shows a short welcome window, and its File menu can flatten a folder without
@@ -224,6 +231,7 @@ FlattenFolder/     the app: confirmation, progress and results windows, and AppI
 FlattenCore/       Swift package with the scanning, moving and trashing logic, and its tests
 Config/            Info.plists and the extension's entitlements
 scripts/           build, test, install, uninstall, make a test folder or a release disk image
+.github/           the workflow that publishes a release on every push to main, and its note
 ```
 
 The extension can't move files (app extensions must be sandboxed), so it opens
