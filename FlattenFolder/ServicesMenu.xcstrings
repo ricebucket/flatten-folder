@@ -2,7 +2,8 @@
   "sourceLanguage" : "en",
   "strings" : {
     "Flatten Folder…" : {
-      "comment" : "Finder’s context menu item for a folder.",
+      "comment" : "Finder’s right-click menu item for folders (the NSServices entry in Config/App-Info.plist).",
+      "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {

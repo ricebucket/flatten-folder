@@ -1,10 +1,9 @@
 name: Release
 
 # Every push to main publishes a release. On GitHub's Mac with Xcode 27.2 this runs the tests,
-# builds the disk image with the next version number after the newest release (1.0 → 1.0.1 →
-# 1.0.2, …) and publishes it with the note in .github/release-notes.md. If the tests or the build
-# fail, nothing is published. After a release made by hand, such as 1.1, the numbers continue from
-# it (1.1.1, …).
+# builds the disk image and publishes it with the note in .github/release-notes.md. If the tests or
+# the build fail, nothing is published. The version is the project's own when that's newer than the
+# newest release, and otherwise the next number after the newest release (1.1 → 1.1.1 → 1.1.2, …).
 
 on:
   push:
@@ -38,13 +37,18 @@ jobs:
         id: version
         run: |
           newest=$(git tag --list 'v*' | grep -E '^v[0-9]+(\.[0-9]+){0,2}$' | sed 's/^v//' | sort -V | tail -1 || true)
-          case "$newest" in
-            "") version=1.0 ;;
-            *.*.*) version="${newest%.*}.$(( ${newest##*.} + 1 ))" ;;
-            *.*) version="$newest.1" ;;
-            *) version="$newest.0.1" ;;
-          esac
-          echo "Newest release: ${newest:-none}. This one: $version"
+          project=$(xcodebuild -project FlattenFolder.xcodeproj -target "Flatten Folder" -configuration Release \
+            -showBuildSettings | sed -nE 's/^ *MARKETING_VERSION = //p')
+          if [[ "$(printf '%s\n' "$newest" "$project" | sort -V | tail -1)" != "$newest" ]]; then
+            version=$project  # raised in the project since the newest release
+          else
+            case "$newest" in
+              *.*.*) version="${newest%.*}.$(( ${newest##*.} + 1 ))" ;;
+              *.*) version="$newest.1" ;;
+              *) version="$newest.0.1" ;;
+            esac
+          fi
+          echo "Newest release: ${newest:-none}. The project's version: $project. This release: $version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Run the tests

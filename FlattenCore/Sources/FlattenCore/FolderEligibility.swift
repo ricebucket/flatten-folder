@@ -11,9 +11,7 @@ public enum FolderEligibility {
         case ineligible(reason: String)
     }
 
-    /// - Parameter lenient: For the Finder extension, which may be unable to read metadata inside
-    ///   privacy-protected folders. When it can't tell, it trusts the URL and lets the app decide.
-    public static func check(_ url: URL, lenient: Bool = false, homeDirectory: String? = nil) -> Verdict {
+    public static func check(_ url: URL, homeDirectory: String? = nil) -> Verdict {
         guard url.isFileURL else { return .ineligible(reason: localized("It isn’t a file on this Mac.")) }
         let path = PathUtilities.cleanPath(url)
         let home = homeDirectory ?? realHomeDirectory()
@@ -23,12 +21,6 @@ public enum FolderEligibility {
         switch FileSystemPrimitives.lstatEntry(path) {
         case .success(let found):
             st = found
-        case .failure(let failure) where lenient && (failure.code == EPERM || failure.code == EACCES):
-            guard url.hasDirectoryPath else { return .ineligible(reason: localized("It isn’t a folder.")) }
-            if isPackageExtension(url.pathExtension) {
-                return .ineligible(reason: localized("It’s a package, which Finder shows as a file."))
-            }
-            return reason(for: path, home: home).map { .ineligible(reason: $0) } ?? .eligible
         case .failure(let failure):
             return .ineligible(reason: localized("It can’t be read (\(failure.description))."))
         }
@@ -72,8 +64,8 @@ public enum FolderEligibility {
         return false
     }
 
-    public static func isEligible(_ url: URL, lenient: Bool = false) -> Bool {
-        check(url, lenient: lenient) == .eligible
+    public static func isEligible(_ url: URL) -> Bool {
+        check(url) == .eligible
     }
 
     /// Why `path` (already resolved) is off limits, or nil if it isn't.

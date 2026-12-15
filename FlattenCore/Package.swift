@@ -1,7 +1,7 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
-// The flattening engine, shared by the app and the Finder extension and tested on its own:
+// The flattening engine, used by the app and tested on its own:
 //   swift test --package-path FlattenCore
 let package = Package(
     name: "FlattenCore",

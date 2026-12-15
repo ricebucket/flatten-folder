@@ -111,61 +111,7 @@ import Testing
         for rel in ["Thing.app/Contents", "Thing.app/Contents/Resources"] {
             let url = URL(fileURLWithPath: box.path(rel), isDirectory: true)
             #expect(FolderEligibility.check(url) != .eligible, "\(rel)")
-            #expect(FolderEligibility.check(url, lenient: true) != .eligible, "\(rel)")
         }
         #expect(FolderEligibility.check(URL(fileURLWithPath: box.path("Plain/Inner"), isDirectory: true)) == .eligible)
-    }
-
-    @Test func lenientModeTrustsTheURLWhenMetadataIsUnreadable() throws {
-        let box = try Sandbox()
-        try box.dir("locked/inner")
-        let locked = box.path("locked")
-        chmod(locked, 0)
-        defer { chmod(locked, 0o755) }
-        guard case .failure = FileSystemPrimitives.lstatEntry(box.path("locked/inner")) else { return }  // root, or no permissions
-
-        let inner = URL(fileURLWithPath: box.path("locked/inner"), isDirectory: true)
-        #expect(FolderEligibility.check(inner, lenient: true) == .eligible)
-        #expect(FolderEligibility.check(inner) != .eligible)
-        let package = URL(fileURLWithPath: box.path("locked/Thing.app"), isDirectory: true)
-        #expect(FolderEligibility.check(package, lenient: true) != .eligible)
-        let file = URL(fileURLWithPath: box.path("locked/file.txt"), isDirectory: false)
-        #expect(FolderEligibility.check(file, lenient: true) != .eligible)
-    }
-}
-
-@Suite struct RequestTests {
-    @Test(arguments: [
-        "/Users/me/Photos",
-        "/Users/me/My Folder",
-        "/Users/me/a&b=c+d#e?f%20g",
-        "/Users/me/Résumé 日本語 🎉",
-        "/Volumes/Card/DCIM",
-        "/tmp/line\nbreak",
-        "/Users/me/semi;colon,comma'quote\"",
-    ])
-    func roundTrips(path: String) throws {
-        let url = try #require(FlattenRequest.url(for: URL(fileURLWithPath: path, isDirectory: true)))
-        #expect(url.scheme == "flattenfolder")
-        let folder = try #require(FlattenRequest.folder(from: url))
-        #expect(PathUtilities.cleanPath(folder) == path)
-    }
-
-    @Test(arguments: [
-        "https://flatten?path=/Users/me",
-        "flattenfolder://delete?path=/Users/me",
-        "flattenfolder://flatten?path=relative/path",
-        "flattenfolder://flatten",
-        "flattenfolder://flatten?other=/Users/me",
-        // A NUL cuts the path short in system calls; "." and ".." make it lead somewhere else.
-        "flattenfolder://flatten?path=/Users/me/Desktop%00/x",
-        "flattenfolder://flatten?path=/Volumes/Backup/.",
-        "flattenfolder://flatten?path=/Volumes/Backup/DCIM/..",
-        "flattenfolder://flatten?path=/Users/../Users/me",
-        "flattenfolder://flatten?path=/Users/me/./Photos",
-    ])
-    func rejectsMalformedRequests(string: String) throws {
-        let url = try #require(URL(string: string))
-        #expect(FlattenRequest.folder(from: url) == nil)
     }
 }

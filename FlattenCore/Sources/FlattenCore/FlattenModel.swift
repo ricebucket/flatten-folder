@@ -58,6 +58,37 @@ public struct FlattenPlan: Sendable {
 
     public var rootName: String { PathUtilities.lastComponent(rootPath) }
     public var hasNothingToDo: Bool { moves.isEmpty && subfolders.isEmpty }
+
+    /// The plans to carry out when several folders are flattened together, in their order. A
+    /// folder that flattening another of them empties anyway (one of its subfolders, at any
+    /// depth) is left out: choosing A and A/B/C together means flattening A. So is the same
+    /// folder chosen twice.
+    public static func withoutOverlaps(_ plans: [FlattenPlan]) -> [FlattenPlan] {
+        // Paths are compared as UTF-8 bytes, which are exact: Swift's `==` would call "é" and
+        // "e" + combining accent equal.
+        let roots = plans.map { Array($0.rootPath.utf8) }
+        var plansByRoot: [[UInt8]: [Int]] = [:]
+        for (index, root) in roots.enumerated() { plansByRoot[root, default: []].append(index) }
+        let subfolderSets = plans.map { Set($0.subfolders.map { Array($0.utf8) }) }
+        let slash = UInt8(ascii: "/")
+
+        return plans.indices.filter { index in
+            let root = roots[index]
+            // The same folder chosen twice: the first one stays.
+            if plansByRoot[root]?.first != index { return false }
+            // Inside another chosen folder that empties it: try each folder above this one.
+            var cut = root.lastIndex(of: slash)
+            while let end = cut, end > 0 {
+                let relativePath = Array(root[(end + 1)...])
+                if let outers = plansByRoot[Array(root[..<end])],
+                   outers.contains(where: { subfolderSets[$0].contains(relativePath) }) {
+                    return false
+                }
+                cut = root[..<end].lastIndex(of: slash)
+            }
+            return true
+        }.map { plans[$0] }
+    }
 }
 
 public struct MovedItem: Sendable, Hashable {
@@ -108,6 +139,17 @@ public struct FlattenReport: Sendable {
 
     public var rootName: String { PathUtilities.lastComponent(rootPath) }
     public var renamedCount: Int { moved.reduce(0) { $1.wasRenamed ? $0 + 1 : $0 } }
+
+    /// A folder chosen along with others whose turn never came, because the user clicked Stop
+    /// first: nothing in it was touched.
+    public static func notStarted(rootPath: String, at date: Date = Date()) -> FlattenReport {
+        FlattenReport(
+            rootPath: rootPath, moved: [], removedFolders: [],
+            problems: [FlattenProblem(
+                path: "", message: localized("Stopped before starting: nothing was moved, and no folders were removed."),
+                stage: .stopped)],
+            stoppedEarly: true, startedAt: date, finishedAt: date)
+    }
 }
 
 public struct ScanProgress: Sendable {

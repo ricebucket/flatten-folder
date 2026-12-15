@@ -1,41 +1,46 @@
 import AppKit
 import FlattenCore
 
-/// Receives flatten requests (from the Finder extension, `open`, or the File menu), runs them one
-/// at a time, and quits once nothing is left to show.
+/// Receives flatten requests (from Finder's menu item, `open`, or the File menu), runs them one
+/// at a time, and quits once nothing is left to show. A request may name several folders: they
+/// are confirmed together and flattened one after another.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private var pendingFolders: [URL] = []
+    private var pendingRequests: [[URL]] = []
     private var currentSession: FlattenSession?
     private var resultsWindows: [ResultsWindowController] = []
     private var welcomeWindow: WelcomeWindowController?
     /// The "choose a folder" panel is open.
     private var isChoosingFolder = false
+    private var quitCheck: DispatchWorkItem?
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         NSApp.mainMenu = MainMenu.build()
+        // Finder's "Flatten Folder…" (NSServices in App-Info.plist) calls flattenFolders(_:userData:error:).
+        NSApp.servicesProvider = self
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        ExtensionSetup.turnOnOnce { [weak self] in self?.welcomeWindow?.refreshStatus() }
-
-        // Opened by hand rather than by the extension: explain how to use it.
+        // Opened by hand rather than for a request: explain how to use it, and make sure Finder's
+        // menu offers it (right after installing, the system may not have read the app yet).
         let isDefaultLaunch = notification.userInfo?[NSApplication.launchIsDefaultUserInfoKey] as? Bool ?? true
-        if isDefaultLaunch && currentSession == nil && pendingFolders.isEmpty {
-            showWelcome(nil)
+        if isDefaultLaunch {
+            NSUpdateDynamicServices()
+            if currentSession == nil && pendingRequests.isEmpty { showWelcome(nil) }
         }
     }
 
-    /// `flattenfolder://flatten?path=…` from the Finder extension, or a folder opened with the app.
+    /// Folders opened with the app, e.g. `open -a "Flatten Folder" folder…`.
     func application(_ application: NSApplication, open urls: [URL]) {
-        for url in urls {
-            if let folder = FlattenRequest.folder(from: url) {
-                enqueue(folder)
-            } else if url.isFileURL {
-                enqueue(url)
-            }
-        }
-        quitIfIdle()  // e.g. a malformed request, which names no folder
+        enqueue(urls.filter(\.isFileURL))
+        quitIfIdle()
+    }
+
+    /// Finder's "Flatten Folder…", with the folders selected there.
+    @objc func flattenFolders(_ pasteboard: NSPasteboard, userData: String?, error: AutoreleasingUnsafeMutablePointer<NSString?>) {
+        let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+        enqueue(urls)
+        quitIfIdle()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
@@ -46,7 +51,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let alert = NSAlert()
         alert.messageText = String(localized: "\(ReportQuoting.inline(session.folderName)) is still being flattened.")
         alert.informativeText = String(localized: "Click Stop in its progress window first, or wait for it to finish.")
-        alert.runModal()
+        alert.runModalAcceptingRequests()
         return .terminateCancel
     }
 
@@ -57,29 +62,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: - Flattening
 
-    func enqueue(_ folder: URL) {
-        pendingFolders.append(folder)
-        startNextSession()
+    /// Takes a request. It starts after this returns, so the app that made it isn't kept waiting
+    /// while a message is on screen.
+    func enqueue(_ folders: [URL]) {
+        guard !folders.isEmpty else { return }
+        NSApp.activate()  // a question that's already open comes to the front
+        // Choosing the same folders again before answering doesn't ask twice.
+        guard currentSession?.isAsking(about: folders) != true,
+              !pendingRequests.contains(where: { FlattenSession.sameFolders($0, folders) })
+        else { return }
+        pendingRequests.append(folders)
+        DispatchQueue.main.async { [self] in startNextSession() }
     }
 
     private func startNextSession() {
-        guard currentSession == nil, !pendingFolders.isEmpty else { return }
-        let session = FlattenSession(folder: pendingFolders.removeFirst()) { [weak self] report in
-            self?.sessionFinished(with: report)
+        guard currentSession == nil, !pendingRequests.isEmpty else { return }
+        let session = FlattenSession(folders: pendingRequests.removeFirst()) { [weak self] reports in
+            self?.sessionFinished(with: reports)
         }
         currentSession = session
         session.start()
     }
 
-    private func sessionFinished(with report: FlattenReport?) {
+    private func sessionFinished(with reports: [FlattenReport]) {
         currentSession = nil
-        if let report { showResults(report) }
+        if !reports.isEmpty { showResults(reports) }
         startNextSession()
         quitIfIdle()
     }
 
-    private func showResults(_ report: FlattenReport) {
-        let controller = ResultsWindowController(report: report)
+    private func showResults(_ reports: [FlattenReport]) {
+        let controller = ResultsWindowController(reports: reports)
         controller.onClose = { [weak self, weak controller] in
             self?.resultsWindows.removeAll { $0 === controller }
             self?.quitIfIdle()
@@ -103,7 +116,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let response = panel.runModal()
         isChoosingFolder = false
         if response == .OK, let folder = panel.url {
-            enqueue(folder)
+            enqueue([folder])
         }
         quitIfIdle()
     }
@@ -124,13 +137,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate()
     }
 
-    /// The app only runs while it has something to do or show.
+    /// The app only runs while it has something to do or show. It looks a moment later, because a
+    /// request made while the panel for choosing a folder was open arrives once that has closed.
+    /// Only the latest check counts: one held up by a message would run the moment that closes.
     private func quitIfIdle() {
-        DispatchQueue.main.async { [self] in
-            guard currentSession == nil, pendingFolders.isEmpty, resultsWindows.isEmpty, welcomeWindow == nil,
+        quitCheck?.cancel()
+        let check = DispatchWorkItem { [self] in
+            guard currentSession == nil, pendingRequests.isEmpty, resultsWindows.isEmpty, welcomeWindow == nil,
                   !isChoosingFolder
             else { return }
             NSApp.terminate(nil)
         }
+        quitCheck = check
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: check)
     }
 }

@@ -171,7 +171,7 @@ for day in 1...30 {
     }
 }
 
-// MARK: - Items that must not offer "Flatten Folder…"
+// MARK: - Items that must not offer Flatten Folder
 
 try text("Not a folder.txt", "Right-click me: Flatten Folder should not appear, because I'm a file.", date(2020, 2, 2))
 try rtfdPackage("A package.rtfd", "Right-click me: Flatten Folder should not appear, because Finder treats packages as files.",
@@ -188,7 +188,7 @@ try text("HOW TO TEST.txt", """
     Trash and run scripts/make-test-folder.sh again.
 
     1. Edge Cases (small, one of everything)
-       Right-click "Edge Cases", choose Flatten Folder, and click Flatten.
+       Right-click “Edge Cases”, choose Flatten Folder, and click Flatten.
        The results window should say: Moved 19 items (8 renamed) · 17 empty folders moved to the Trash.
 
        Then look inside (press Command-Shift-Period in Finder to see hidden files):
@@ -206,9 +206,9 @@ try text("HOW TO TEST.txt", """
        • Dates don't change: list view's Date Modified still shows 2018 to 2023.
        • Hidden files move too: .secret, and settings.json from the hidden .config folder.
        • Report.rtfd is a package, so it moves whole (it opens in TextEdit).
-       • "Shortcut to notes" still works. "Relative link (will break)" pointed to ../Readme.md,
+       • “Shortcut to notes” still works. “Relative link (will break)” pointed to ../Readme.md,
          which from its new place is outside the folder: links move as they are.
-       • The emptied folders are in the Trash, including "Only DS_Store" (it held only Finder's
+       • The emptied folders are in the Trash, including “Only DS_Store” (it held only Finder’s
          .DS_Store file) and Empty/Nested/Deeper.
 
     2. Many Files (3,000 photos in 30 day folders, every name used 30 times)
@@ -216,13 +216,21 @@ try text("HOW TO TEST.txt", """
        The results window lists all of them; use its filter field and the Renamed button above
        the list.
 
-    3. These should NOT show Flatten Folder when you right-click them:
+    3. Several folders at once
+       In a fresh test folder (see the top), select Edge Cases and Many Files, right-click one of
+       them, and choose Flatten Folder. One confirmation lists both, and they're flattened one
+       after the other. The results window shows both: Moved 3,019 items (2,908 renamed) ·
+       49 empty folders moved to the Trash. The menu at its top right shows both or just one, and
+       Save Report writes both into one file.
+       In list view, also select a folder inside Edge Cases, such as Work: the confirmation
+       doesn't list it, because flattening Edge Cases empties it anyway.
+
+    4. These should NOT show Flatten Folder when you right-click them:
        • Not a folder.txt (a file)
        • A package.rtfd (Finder treats packages as files)
        • Link to Edge Cases (a link, not a folder)
-       • Edge Cases and Many Files selected together (one folder at a time)
 
-    4. Also try:
+    5. Also try:
        • Click Cancel in the confirmation: nothing changes.
        • Flatten Edge Cases a second time: it has no subfolders left, so there's nothing to do.
     """, date(2020, 1, 1))
@@ -260,13 +268,20 @@ try text("测试说明.txt", """
        应显示：已移动 3,000 个项目（2,900 个已重命名） · 32 个空文件夹已移到废纸篓。
        结果窗口会列出全部项目；可以使用其中的过滤栏和列表上方的“已重命名”按钮。
 
-    3. 右键点按以下项目时，不应出现“展平文件夹”：
+    3. 同时展平多个文件夹
+       在新建的测试文件夹中（见开头），选中 Edge Cases 和 Many Files，右键点按其中一个，然后选取
+       “展平文件夹”。确认对话框会同时列出这两个文件夹，它们会依次展平。结果窗口会同时显示两者：
+       已移动 3,019 个项目（2,908 个已重命名） · 49 个空文件夹已移到废纸篓。可以用其中的菜单一次只
+       显示一个文件夹；“保存报告”会将两者写入同一个文件。
+       在列表视图中，再选中 Edge Cases 中的一个文件夹（例如 Work）：确认对话框不会列出它，因为展平
+       Edge Cases 时它也会被清空。
+
+    4. 右键点按以下项目时，不应出现“展平文件夹”：
        • Not a folder.txt（一个文件）
        • A package.rtfd（访达将包视为文件）
        • Link to Edge Cases（一个链接，不是文件夹）
-       • 同时选中的 Edge Cases 和 Many Files（一次只能展平一个文件夹）
 
-    4. 还可以试试：
+    5. 还可以试试：
        • 在确认对话框中点按“取消”：什么都不会改变。
        • 再次展平 Edge Cases：它已没有子文件夹，所以没有可展平的内容。
     """, date(2020, 1, 1))

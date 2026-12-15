@@ -223,6 +223,16 @@
         }
       }
     },
+    "All Folders" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有文件夹"
+          }
+        }
+      }
+    },
     "Bring All to Front" : {
       "localizations" : {
         "zh-Hans" : {
@@ -243,22 +253,22 @@
         }
       }
     },
+    "Can’t be flattened:" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法展平："
+          }
+        }
+      }
+    },
     "Choose a folder to flatten. You’ll be asked to confirm before anything moves." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选择要展平的文件夹。移动任何内容之前，都会先请你确认。"
-          }
-        }
-      }
-    },
-    "Click Extension Settings and turn on “Flatten Folder”." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请点按“扩展设置”，然后打开“展平文件夹”。"
+            "value" : "选取要展平的文件夹。移动任何内容之前，都会先请你确认。"
           }
         }
       }
@@ -333,13 +343,13 @@
         }
       }
     },
-    "Drag it into Applications, then open it from there. Its Finder extension may not work from where it is now." : {
+    "Drag it into Applications, then open it from there. Finder’s menu item may not work from where it is now." : {
       "comment" : "Welcome window, when the app runs from its disk image, Downloads or another temporary place.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "将它拖到“应用程序”文件夹，然后从那里打开。在当前位置，它的访达扩展可能无法正常工作。"
+            "value" : "将它拖到“应用程序”文件夹，然后从那里打开。在当前位置，访达中的菜单项可能无法正常工作。"
           }
         }
       }
@@ -370,16 +380,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "空文件夹；位于废纸篓中的%@内"
-          }
-        }
-      }
-    },
-    "Extension Settings…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "扩展设置…"
           }
         }
       }
@@ -425,6 +425,16 @@
         }
       }
     },
+    "Flatten %lld folders?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要展平 %lld 个文件夹吗？"
+          }
+        }
+      }
+    },
     "Flatten Folder" : {
       "comment" : "The app’s name.",
       "localizations" : {
@@ -447,7 +457,7 @@
       }
     },
     "Flatten Folder report - %@.txt" : {
-      "comment" : "File name for a saved report; %@ is the folder’s name.",
+      "comment" : "File name for a saved report; %@ is the folder’s name, or a number of folders (“3 folders”).",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -473,6 +483,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已展平%@"
+          }
+        }
+      }
+    },
+    "Flattened %lld folders" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已展平 %lld 个文件夹"
+          }
+        }
+      }
+    },
+    "Flattening %@ (%lld of %lld)…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在展平%@（第 %lld 个，共 %lld 个）…"
           }
         }
       }
@@ -508,6 +538,16 @@
         }
       }
     },
+    "Folder" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件夹"
+          }
+        }
+      }
+    },
     "Found %@ in %@" : {
       "comment" : "First %@ is a number of items, second a number of folders.",
       "localizations" : {
@@ -539,12 +579,12 @@
         }
       }
     },
-    "In Finder, right-click a folder and choose Flatten Folder." : {
+    "In Finder, right-click one or more folders and choose Flatten Folder." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在访达中右键点按文件夹，然后选取“展平文件夹”。"
+            "value" : "在访达中右键点按一个或多个文件夹，然后选取“展平文件夹”。"
           }
         }
       }
@@ -627,6 +667,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有匹配项。"
+          }
+        }
+      }
+    },
+    "None of these folders can be flattened." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这些文件夹都无法展平。"
+          }
+        }
+      }
+    },
+    "None of these folders has subfolders." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这些文件夹都没有子文件夹。"
           }
         }
       }
@@ -782,6 +842,16 @@
         }
       }
     },
+    "Scanning %@ (%lld of %lld)…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在扫描%@（第 %lld 个，共 %lld 个）…"
+          }
+        }
+      }
+    },
     "Scanning %@…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -833,6 +903,16 @@
         }
       }
     },
+    "Show Folders" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示文件夹"
+          }
+        }
+      }
+    },
     "Show in Finder" : {
       "localizations" : {
         "zh-Hans" : {
@@ -873,32 +953,22 @@
         }
       }
     },
+    "Stopped part-way through %lld folders" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已中途停止展平 %lld 个文件夹"
+          }
+        }
+      }
+    },
     "Symbolic link" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "符号链接"
-          }
-        }
-      }
-    },
-    "The Finder extension is off." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "访达扩展已关闭。"
-          }
-        }
-      }
-    },
-    "The Finder extension is on." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "访达扩展已打开。"
           }
         }
       }

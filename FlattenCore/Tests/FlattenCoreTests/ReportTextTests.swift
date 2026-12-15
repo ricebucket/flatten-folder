@@ -206,6 +206,104 @@ import Testing
         #expect(Array(lines[4...]) == moved + rest)
     }
 
+    @Test func severalFoldersMakeOneReport() throws {
+        let one = try Sandbox()
+        try one.file("photo.jpg")
+        try one.file("a/photo.jpg")
+        try one.file("b/c/doc.txt")
+        try one.dir("b/c/d")
+        one.removeAutomaticMetadataFiles()
+        let two = try Sandbox()
+        try two.file("d/e.txt")
+        try two.file("f/g.txt")
+        two.removeAutomaticMetadataFiles()
+        let flattened = try inEnglish { [try one.flatten(), try two.flatten()] }
+        let card = "/Volumes/Card/DCIM"
+
+        let english = try inEnglish { FlattenReport.plainText(for: flattened + [FlattenReport.notStarted(rootPath: card)]) }
+        let lines = english.split(separator: "\n", omittingEmptySubsequences: false)
+        #expect(lines[0] == "Flatten Folder report")
+        #expect(lines[1].hasPrefix("Date: "))
+        #expect(Array(lines[2...]) == [
+            "",
+            "Folder: \(one.rootPath)",
+            "",
+            "Moved 2 items into “X” (1 renamed):",
+            "  a/photo.jpg  →  photo-2.jpg    [renamed: “photo.jpg” was taken]",
+            "  b/c/doc.txt  →  doc.txt",
+            "",
+            "Moved 4 empty folders to the Trash:",
+            "  a",
+            "  b",
+            "  b/c",
+            "  b/c/d",
+            "",
+            "Folder: \(two.rootPath)",
+            "",
+            "Moved 2 items into “X” (0 renamed):",
+            "  d/e.txt  →  e.txt",
+            "  f/g.txt  →  g.txt",
+            "",
+            "Moved 2 empty folders to the Trash:",
+            "  d",
+            "  f",
+            "",
+            "Folder: \(card)",
+            "Stopped before starting: nothing was moved, and no folders were removed.",
+            "",
+            "Nothing was moved into “DCIM”.",
+            "",
+            "No folders were moved to the Trash.",
+            "",
+        ])
+
+        let chinese = try inChinese { FlattenReport.plainText(for: flattened + [FlattenReport.notStarted(rootPath: card)]) }
+        let chineseLines = chinese.split(separator: "\n", omittingEmptySubsequences: false)
+        #expect(chineseLines[0] == "展平文件夹报告")
+        #expect(chineseLines[1].hasPrefix("日期："))
+        #expect(Array(chineseLines.suffix(7)) == [
+            "文件夹：\(card)",
+            "在开始前已停止：未移动任何项目，也未移除任何文件夹。",
+            "",
+            "未将任何项目移入“DCIM”。",
+            "",
+            "未将任何文件夹移到废纸篓。",
+            "",
+        ])
+
+        // A script reads each folder's part exactly as it would read that folder's own report.
+        for (text, label) in [(english, "Folder: "), (chinese, "文件夹：")] {
+            let folders = try ReadReport.several(text, folderLabel: label)
+            try #require(folders.count == 3)
+            for (folder, report) in zip(folders, flattened) {
+                let ownText = try label == "Folder: " ? inEnglish { report.plainText() } : inChinese { report.plainText() }
+                let own = try ReadReport(ownText, folderLabel: label)
+                #expect(same(folder.folder, own.folder))
+                #expect(folder.wholeFolder.isEmpty)
+                #expect(folder.moved.map { [$0.from, $0.to, $0.notes].map { Data($0.utf8) } }
+                        == own.moved.map { [$0.from, $0.to, $0.notes].map { Data($0.utf8) } })
+                #expect(folder.trashed.map { Data($0.utf8) } == own.trashed.map { Data($0.utf8) })
+                #expect(folder.problems.isEmpty && own.problems.isEmpty)
+            }
+            #expect(same(folders[2].folder, card))
+            #expect(folders[2].wholeFolder.count == 1)
+            #expect(folders[2].moved.isEmpty && folders[2].trashed.isEmpty)
+        }
+    }
+
+    @Test func severalFoldersExplainQuotesBeforeTheFirstFolder() throws {
+        let text = try inEnglish {
+            FlattenReport.plainText(for: [FlattenReport.notStarted(rootPath: "/Volumes/Card/a → b"),
+                                          FlattenReport.notStarted(rootPath: "/Volumes/Card/c")])
+        }
+        let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
+        #expect(lines[2].hasPrefix(#"Names in "straight quotes" have unusual characters"#))
+        #expect(lines[3] == "")
+        #expect(lines[4] == #"Folder: "/Volumes/Card/a → b""#)
+        #expect(lines[7] == #"Nothing was moved into "a → b"."#)
+        #expect(lines[11] == "Folder: /Volumes/Card/c")
+    }
+
     @Test func quotesOnlyWhatCouldBeMisread() {
         for name in ["photo.jpg", "a/b/c.txt", "café 🙂 日本語", "Jim’s notes — final (2).txt", "one space",
                      "no-break\u{00A0}inside", "(none)", "[renamed: x was taken]",
@@ -251,35 +349,72 @@ import Testing
 /// after four more spaces is a note for people.
 struct ReadReport {
     var folder = ""
+    /// Lines about the folder as a whole, such as being stopped.
+    var wholeFolder: [String] = []
     var moved: [(from: String, to: String, notes: String)] = []
     var trashed: [String] = []
     var problems: [(path: String, message: String)] = []
 
+    private init() {}
+
+    /// A report on one folder.
     init(_ text: String, folderLabel: String) throws {
+        // Header, moved items, trashed folders and, if any, problems, with a blank line between.
+        let sections = try Self.sections(of: text)
+        try #require(sections.count == 3 || sections.count == 4, "\(sections.count) sections")
+        try readFolderLine(try #require(sections[0].dropFirst().first), folderLabel: folderLabel)
+        try readSections(sections.dropFirst())
+    }
+
+    /// A report on several folders: after the header, each folder's section starts with the folder
+    /// label, followed by that folder's own sections, as in a report on one folder.
+    static func several(_ text: String, folderLabel: String) throws -> [ReadReport] {
+        let isFolderSection = { (section: ArraySlice<String>) in section.first?.hasPrefix(folderLabel) == true }
+        var rest = try sections(of: text).dropFirst()
+        try #require(rest.first.map(isFolderSection) == true, "the header is followed by a folder")
+        var folders: [ReadReport] = []
+        while let folderSection = rest.popFirst() {
+            var folder = ReadReport()
+            try folder.readFolderLine(try #require(folderSection.first), folderLabel: folderLabel)
+            folder.wholeFolder = Array(folderSection.dropFirst())
+            let own = rest.prefix { !isFolderSection($0) }
+            try #require(own.count == 2 || own.count == 3, "\(own.count) sections for \(folder.folder.debugDescription)")
+            try folder.readSections(own)
+            rest = rest.dropFirst(own.count)
+            folders.append(folder)
+        }
+        return folders
+    }
+
+    /// The text's lines split at blank lines.
+    private static func sections(of text: String) throws -> [ArraySlice<String>] {
         let lines = text.unicodeScalars.split(separator: "\n", omittingEmptySubsequences: false).map { String(Substring($0)) }
         try #require(lines.last == "")  // the text ends with a line break
-        // Header, moved items, trashed folders and, if any, problems, with a blank line between.
-        let sections = lines.dropLast().split(separator: "", omittingEmptySubsequences: false)
-        try #require(sections.count == 3 || sections.count == 4, "\(sections.count) sections")
+        return lines.dropLast().split(separator: "", omittingEmptySubsequences: false)
+    }
 
-        var line = LineReader(try #require(sections[0].dropFirst().first))
+    private mutating func readFolderLine(_ text: String, folderLabel: String) throws {
+        var line = LineReader(text)
         try line.skip(folderLabel)
         folder = try line.name()
         try #require(line.atEnd)
+    }
 
-        for (index, section) in sections.enumerated().dropFirst() {
+    /// Moved items, trashed folders and, if there are any, problems.
+    private mutating func readSections(_ sections: some Collection<ArraySlice<String>>) throws {
+        for (index, section) in sections.enumerated() {
             try #require(section.first.map { !$0.hasPrefix(" ") } == true, "a section starts with its heading")
             for text in section.dropFirst() {
                 var line = LineReader(text)
                 try line.skip("  ")
                 let name = try line.name()
                 switch index {
-                case 1:
+                case 0:
                     try line.skip("  →  ")
                     let to = try line.name()
                     try #require(line.atEnd || line.rest.hasPrefix("    "), "\(line.rest.debugDescription)")
                     moved.append((name, to, line.rest))
-                case 2:
+                case 1:
                     try #require(line.atEnd)
                     trashed.append(name)
                 default:

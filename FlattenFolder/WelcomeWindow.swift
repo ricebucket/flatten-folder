@@ -1,31 +1,33 @@
 import AppKit
-import FinderSync
 import SwiftUI
 
-@MainActor
-final class WelcomeModel: ObservableObject {
-    @Published var extensionEnabled = FIFinderSyncController.isExtensionEnabled
-    /// Opened from the disk image, Downloads or another place it shouldn't run from.
-    let isInTemporaryPlace = AppLocation.isTemporary
+/// Where the app is running from.
+enum AppLocation {
+    private static var bundlePath: String { Bundle.main.bundleURL.resolvingSymlinksInPath().path }
 
-    func refresh() {
-        extensionEnabled = FIFinderSyncController.isExtensionEnabled
+    /// Somewhere it shouldn't be run from: the disk image it came on (or another read-only volume),
+    /// the Downloads folder, or the temporary copy macOS runs a downloaded app from until it has
+    /// been moved ("App Translocation"). Finder's menu item may not work from there.
+    static var isTemporary: Bool {
+        if bundlePath.contains("/AppTranslocation/") { return true }
+        let values = try? Bundle.main.bundleURL.resourceValues(forKeys: [.volumeIsReadOnlyKey])
+        if values?.volumeIsReadOnly == true { return true }
+        return FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)
+            .contains { bundlePath.hasPrefix($0.resolvingSymlinksInPath().path + "/") }
     }
 }
 
-/// Shown when the app is opened directly: how to use it, and whether the Finder extension is on.
+/// Shown when the app is opened directly: how to use it.
 @MainActor
 final class WelcomeWindowController: NSWindowController, NSWindowDelegate {
     var onClose: (() -> Void)?
-    private let model: WelcomeModel
 
     init(chooseFolder: @escaping () -> Void) {
-        let model = WelcomeModel()
         let window = NSWindow(contentRect: .zero, styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: true)
         window.title = String(localized: "Flatten Folder")
         window.isReleasedWhenClosed = false
-        window.contentViewController = NSHostingController(rootView: WelcomeView(model: model, chooseFolder: chooseFolder))
-        self.model = model
+        window.contentViewController = NSHostingController(
+            rootView: WelcomeView(isInTemporaryPlace: AppLocation.isTemporary, chooseFolder: chooseFolder))
         super.init(window: window)
         window.center()
         window.delegate = self
@@ -36,15 +38,11 @@ final class WelcomeWindowController: NSWindowController, NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         onClose?()
     }
-
-    /// Shows whether the Finder extension is on now, e.g. after the app has switched it on.
-    func refreshStatus() {
-        model.refresh()
-    }
 }
 
 struct WelcomeView: View {
-    @ObservedObject var model: WelcomeModel
+    /// Opened from the disk image, Downloads or another place it shouldn't run from.
+    let isInTemporaryPlace: Bool
     let chooseFolder: () -> Void
 
     var body: some View {
@@ -56,12 +54,12 @@ struct WelcomeView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Flatten Folder")
                         .font(.title2.weight(.semibold))
-                    Text("In Finder, right-click a folder and choose Flatten Folder.")
+                    Text("In Finder, right-click one or more folders and choose Flatten Folder.")
                         .foregroundStyle(.secondary)
                 }
             }
 
-            if model.isInTemporaryPlace {
+            if isInTemporaryPlace {
                 GroupBox {
                     HStack(spacing: 10) {
                         Image(systemName: "exclamationmark.circle.fill")
@@ -70,7 +68,7 @@ struct WelcomeView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Move Flatten Folder into your Applications folder first.")
                                 .fontWeight(.medium)
-                            Text("Drag it into Applications, then open it from there. Its Finder extension may not work from where it is now.")
+                            Text("Drag it into Applications, then open it from there. Finder’s menu item may not work from where it is now.")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -79,8 +77,6 @@ struct WelcomeView: View {
                     }
                     .padding(6)
                 }
-            } else {
-                extensionStatus
             }
 
             VStack(alignment: .leading, spacing: 8) {
@@ -92,6 +88,7 @@ struct WelcomeView: View {
                 Label("always asks first, and lists everything it did afterwards", systemImage: "list.bullet.rectangle")
             }
             .font(.callout)
+            .fixedSize(horizontal: false, vertical: true)  // wrap long lines instead of cutting them off
 
             HStack {
                 Button("Flatten a Folder…", action: chooseFolder)
@@ -101,32 +98,5 @@ struct WelcomeView: View {
         }
         .padding(24)
         .frame(width: 560)
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            model.refresh()
-        }
-    }
-
-    private var extensionStatus: some View {
-        GroupBox {
-            HStack(spacing: 10) {
-                Image(systemName: model.extensionEnabled ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                    .font(.title2)
-                    .foregroundStyle(model.extensionEnabled ? Color.green : Color.orange)
-                VStack(alignment: .leading, spacing: 2) {
-                    (model.extensionEnabled ? Text("The Finder extension is on.") : Text("The Finder extension is off."))
-                        .fontWeight(.medium)
-                    if !model.extensionEnabled {
-                        Text("Click Extension Settings and turn on “Flatten Folder”.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                Spacer()
-                Button("Extension Settings…") {
-                    FIFinderSyncController.showExtensionManagementInterface()
-                }
-            }
-            .padding(6)
-        }
     }
 }

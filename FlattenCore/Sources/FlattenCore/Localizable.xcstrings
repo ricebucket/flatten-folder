@@ -389,16 +389,6 @@
         }
       }
     },
-    "It’s a package, which Finder shows as a file." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "它是一个包，访达会将其显示为文件。"
-          }
-        }
-      }
-    },
     "It’s a symbolic link, not a folder." : {
       "localizations" : {
         "zh-Hans" : {
@@ -846,6 +836,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在完成前已停止：%lld 个项目未移动，也未移除任何文件夹。"
+          }
+        }
+      }
+    },
+    "Stopped before starting: nothing was moved, and no folders were removed." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在开始前已停止：未移动任何项目，也未移除任何文件夹。"
           }
         }
       }

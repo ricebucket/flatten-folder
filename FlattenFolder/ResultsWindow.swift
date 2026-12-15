@@ -11,6 +11,8 @@ struct ResultRow: Identifiable, Hashable {
 
     let id: Int
     let category: Category
+    /// Which flattened folder it belongs to: an index into the reports.
+    let folder: Int
     /// Where the item was, relative to the flattened folder.
     let original: String
     /// Its name now, or where it went.
@@ -48,10 +50,16 @@ enum ResultFilter: CaseIterable, Identifiable {
 
 @MainActor
 final class ResultsModel: ObservableObject {
-    let report: FlattenReport
+    /// One per folder, in the order they were flattened.
+    let reports: [FlattenReport]
     let rows: [ResultRow]
-    let counts: [ResultFilter: Int]
+    /// How to name each folder in the folder menu and the Folder column: its name, or its full
+    /// path where two folders have the same name.
+    let folderTitles: [String]
+    @Published private(set) var counts: [ResultFilter: Int] = [:]
     @Published var filter: ResultFilter = .all { didSet { refresh() } }
+    /// The one folder shown, or nil for all of them.
+    @Published var folder: Int? { didSet { recount(); refresh() } }
     /// What the filter field holds. The list follows once typing pauses.
     @Published var search = "" { didSet { refreshSoon() } }
     @Published private(set) var visibleRows: [ResultRow] = []
@@ -62,34 +70,65 @@ final class ResultsModel: ObservableObject {
     /// Each row's text as the filter field matches it, folded once rather than on every search.
     private lazy var searchTexts: [String] = rows.map { Self.fold($0.original + "\n" + $0.result + "\n" + $0.note) }
 
-    init(report: FlattenReport) {
-        self.report = report
-        let rows = Self.makeRows(report)
-        self.rows = rows
-        counts = Dictionary(uniqueKeysWithValues: ResultFilter.allCases.map { filter in
-            (filter, rows.reduce(0) { filter.includes($1.category) ? $0 + 1 : $0 })
-        })
+    init(reports: [FlattenReport]) {
+        self.reports = reports
+        rows = reports.indices.reduce(into: []) { rows, index in Self.addRows(for: reports[index], folder: index, to: &rows) }
+        let names = reports.map(\.rootName)
+        folderTitles = reports.map { report in
+            names.filter { $0 == report.rootName }.count > 1 ? report.rootPath : report.rootName
+        }
+        recount()
         refresh()
     }
 
+    var isSeveral: Bool { reports.count > 1 }
+
     var headline: String {
-        let name = ReportQuoting.inline(report.rootName)
-        return report.stoppedEarly ? String(localized: "Stopped flattening \(name)") : String(localized: "Flattened \(name)")
+        let stopped = reports.contains(where: \.stoppedEarly)
+        guard isSeveral else {
+            let name = ReportQuoting.inline(reports[0].rootName)
+            return stopped ? String(localized: "Stopped flattening \(name)") : String(localized: "Flattened \(name)")
+        }
+        return stopped
+            ? String(localized: "Stopped part-way through \(reports.count) folders")
+            : String(localized: "Flattened \(reports.count) folders")
     }
 
+    /// For all the folders together.
     var summary: String {
-        let items = String(localized: "\(report.moved.count) items")
-        let folders = String(localized: "\(report.removedFolders.count) empty folders")
-        var parts = [String(localized: "Moved \(items) (\(report.renamedCount) renamed)"),
+        let moved = reports.reduce(0) { $0 + $1.moved.count }
+        let renamed = reports.reduce(0) { $0 + $1.renamedCount }
+        let removed = reports.reduce(0) { $0 + $1.removedFolders.count }
+        let problems = reports.reduce(0) { $0 + $1.problems.count }
+        let items = String(localized: "\(moved) items")
+        let folders = String(localized: "\(removed) empty folders")
+        var parts = [String(localized: "Moved \(items) (\(renamed) renamed)"),
                      String(localized: "\(folders) moved to the Trash")]
-        if !report.problems.isEmpty { parts.append(String(localized: "\(report.problems.count) problems")) }
+        if problems > 0 { parts.append(String(localized: "\(problems) problems")) }
         return parts.joined(separator: " · ")
     }
 
+    var hasProblems: Bool { reports.contains { !$0.problems.isEmpty } }
+
+    /// The full path of the folder shown, when it's one folder.
+    var shownFolderPath: String? {
+        isSeveral ? folder.map { reports[$0].rootPath } : reports[0].rootPath
+    }
+
     var companionNote: String? {
-        let count = report.moved.reduce(0) { $1.appleDoubleName == nil ? $0 : $0 + 1 }
+        let count = reports.reduce(0) { total, report in
+            report.moved.reduce(total) { $1.appleDoubleName == nil ? $0 : $0 + 1 }
+        }
         guard count > 0 else { return nil }
         return String(localized: "\(count) items also brought along their hidden “._” metadata file (used on exFAT/FAT disks), renamed to match.")
+    }
+
+    /// The counts on the category buttons, for the folder shown.
+    private func recount() {
+        let shown = rows.filter { folder == nil || $0.folder == folder }
+        counts = Dictionary(uniqueKeysWithValues: ResultFilter.allCases.map { filter in
+            (filter, shown.reduce(0) { filter.includes($1.category) ? $0 + 1 : $0 })
+        })
     }
 
     private func refreshSoon() {
@@ -107,7 +146,8 @@ final class ResultsModel: ObservableObject {
         let query = Self.fold(search.trimmingCharacters(in: .whitespacesAndNewlines))
         let texts = query.isEmpty ? [] : searchTexts
         visibleRows = rows.filter { row in
-            filter.includes(row.category) && (query.isEmpty || texts[row.id].range(of: query, options: .literal) != nil)
+            (folder == nil || row.folder == folder) && filter.includes(row.category)
+                && (query.isEmpty || texts[row.id].range(of: query, options: .literal) != nil)
         }
         generation += 1
     }
@@ -117,10 +157,9 @@ final class ResultsModel: ObservableObject {
         text.folding(options: .caseInsensitive, locale: .current).precomposedStringWithCanonicalMapping
     }
 
-    private static func makeRows(_ report: FlattenReport) -> [ResultRow] {
+    private static func addRows(for report: FlattenReport, folder: Int, to rows: inout [ResultRow]) {
         let root = report.rootPath
-        var rows: [ResultRow] = []
-        rows.reserveCapacity(report.moved.count + report.removedFolders.count + report.problems.count)
+        rows.reserveCapacity(rows.count + report.moved.count + report.removedFolders.count + report.problems.count)
 
         for item in report.moved {
             var notes: [String] = []
@@ -134,34 +173,33 @@ final class ResultsModel: ObservableObject {
             case .other: notes.append(String(localized: "Special file"))
             }
             rows.append(ResultRow(
-                id: rows.count, category: item.wasRenamed ? .renamed : .moved,
+                id: rows.count, category: item.wasRenamed ? .renamed : .moved, folder: folder,
                 original: item.originalPath, result: item.newName,
                 note: notes.joined(separator: " · "), revealPath: root + "/" + item.newName))
         }
         // Where each outermost folder went in the Trash; the folders inside it went along.
         var trashLocations: [String: String] = [:]
-        for folder in report.removedFolders {
-            if let url = folder.trashURL { trashLocations[folder.trashedWith] = url.path(percentEncoded: false) }
+        for removed in report.removedFolders {
+            if let url = removed.trashURL { trashLocations[removed.trashedWith] = url.path(percentEncoded: false) }
         }
-        for folder in report.removedFolders {
-            let outermost = folder.path == folder.trashedWith
+        for removed in report.removedFolders {
+            let outermost = removed.path == removed.trashedWith
             // Scalars, as elsewhere: a name may begin with a combining mark that joins the "/".
-            let insideOutermost = String(folder.path.unicodeScalars.dropFirst(folder.trashedWith.unicodeScalars.count))
+            let insideOutermost = String(removed.path.unicodeScalars.dropFirst(removed.trashedWith.unicodeScalars.count))
             rows.append(ResultRow(
-                id: rows.count, category: .removedFolder,
-                original: folder.path + "/", result: String(localized: "Trash"),
+                id: rows.count, category: .removedFolder, folder: folder,
+                original: removed.path + "/", result: String(localized: "Trash"),
                 note: outermost
                     ? String(localized: "Empty folder moved to the Trash")
-                    : String(localized: "Empty; in the Trash inside \(ReportQuoting.inline(folder.trashedWith))"),
-                revealPath: trashLocations[folder.trashedWith].map { $0 + insideOutermost }))
+                    : String(localized: "Empty; in the Trash inside \(ReportQuoting.inline(removed.trashedWith))"),
+                revealPath: trashLocations[removed.trashedWith].map { $0 + insideOutermost }))
         }
         for problem in report.problems {
             rows.append(ResultRow(
-                id: rows.count, category: .problem,
+                id: rows.count, category: .problem, folder: folder,
                 original: problem.path.isEmpty ? String(localized: "(whole folder)") : problem.path, result: "—",
                 note: problem.message, revealPath: problem.path.isEmpty ? root : root + "/" + problem.path))
         }
-        return rows
     }
 
     // MARK: - Actions
@@ -178,8 +216,10 @@ final class ResultsModel: ObservableObject {
         }
     }
 
+    /// The folder shown, or all of them.
     func revealFolder() {
-        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: report.rootPath)])
+        let paths = shownFolderPath.map { [$0] } ?? reports.map(\.rootPath)
+        NSWorkspace.shared.activateFileViewerSelecting(paths.map { URL(fileURLWithPath: $0) })
     }
 
     func copy(_ ids: Set<ResultRow.ID>) {
@@ -190,21 +230,22 @@ final class ResultsModel: ObservableObject {
         writeToPasteboard(text)
     }
 
-    /// The whole report as text, the same as Save Report writes.
+    /// The whole report as text, the same as Save Report writes: every folder, whichever is shown.
     func copyReport() {
-        writeToPasteboard(report.plainText())
+        writeToPasteboard(FlattenReport.plainText(for: reports))
     }
 
     func saveReport() {
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = String(localized: "Flatten Folder report - \(report.rootName).txt")
+        let what = isSeveral ? String(localized: "\(reports.count) folders") : reports[0].rootName
+        panel.nameFieldStringValue = String(localized: "Flatten Folder report - \(what).txt")
         panel.allowedContentTypes = [.plainText]
         panel.canCreateDirectories = true
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
-            try report.plainText().write(to: url, atomically: true, encoding: .utf8)
+            try FlattenReport.plainText(for: reports).write(to: url, atomically: true, encoding: .utf8)
         } catch {
-            NSAlert(error: error).runModal()
+            NSAlert(error: error).runModalAcceptingRequests()
         }
     }
 
@@ -214,13 +255,14 @@ final class ResultsModel: ObservableObject {
     }
 }
 
-/// The report window: every moved item, renamed item, removed folder and problem, filterable.
+/// The report window: every moved item, renamed item, removed folder and problem, filterable, for
+/// one folder or several flattened together.
 @MainActor
 final class ResultsWindowController: NSWindowController, NSWindowDelegate {
     var onClose: (() -> Void)?
 
-    init(report: FlattenReport) {
-        let model = ResultsModel(report: report)
+    init(reports: [FlattenReport]) {
+        let model = ResultsModel(reports: reports)
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 920, height: 580),
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
@@ -247,6 +289,49 @@ final class ResultsWindowController: NSWindowController, NSWindowDelegate {
     }
 }
 
+/// The category buttons, each as wide as its own label. SwiftUI's segmented picker makes them all
+/// as wide as the longest one, which with large counts left no room for the Filter field.
+private struct CategoryButtons: NSViewRepresentable {
+    @Binding var selection: ResultFilter
+    /// In the order of `ResultFilter.allCases`.
+    let titles: [String]
+
+    func makeNSView(context: Context) -> NSSegmentedControl {
+        let control = NSSegmentedControl(labels: titles, trackingMode: .selectOne, target: context.coordinator,
+                                         action: #selector(Coordinator.choose(_:)))
+        control.segmentDistribution = .fillProportionally
+        control.cell?.setAccessibilityLabel(String(localized: "Show"))  // VoiceOver reads the cell, not the control
+        return control
+    }
+
+    func updateNSView(_ control: NSSegmentedControl, context: Context) {
+        context.coordinator.selection = $selection
+        for (segment, title) in titles.enumerated() where control.label(forSegment: segment) != title {
+            control.setLabel(title, forSegment: segment)
+        }
+        control.selectedSegment = ResultFilter.allCases.firstIndex(of: selection) ?? 0
+    }
+
+    /// No wider than the labels need; narrower in a narrow window.
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView control: NSSegmentedControl, context: Context) -> CGSize? {
+        let full = control.intrinsicContentSize
+        return CGSize(width: min(proposal.width ?? full.width, full.width), height: full.height)
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(selection: $selection) }
+
+    @MainActor
+    final class Coordinator: NSObject {
+        var selection: Binding<ResultFilter>
+
+        init(selection: Binding<ResultFilter>) { self.selection = selection }
+
+        @objc func choose(_ control: NSSegmentedControl) {
+            selection.wrappedValue = ResultFilter.allCases[control.selectedSegment]
+        }
+    }
+}
+
 struct ResultsView: View {
     @ObservedObject var model: ResultsModel
     let close: () -> Void
@@ -270,7 +355,7 @@ struct ResultsView: View {
     }
 
     private var header: some View {
-        let clean = model.report.problems.isEmpty
+        let clean = !model.hasProblems
         return HStack(alignment: .top, spacing: 12) {
             Image(systemName: clean ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                 .font(.system(size: 28))
@@ -279,45 +364,72 @@ struct ResultsView: View {
                 Text(model.headline)
                     .font(.title3.weight(.semibold))
                 Text(model.summary)
-                Text(model.report.rootPath)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .textSelection(.enabled)
+                if let path = model.shownFolderPath {
+                    Text(path)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                }
                 if let note = model.companionNote {
                     Text(note)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
             }
+            .layoutPriority(1)
+            if model.isSeveral {
+                // Up here: the row of category buttons and the Filter field has no room for it.
+                Spacer(minLength: 12)
+                folderPicker
+            }
         }
+    }
+
+    /// Which folder's rows to show, when several were flattened.
+    private var folderPicker: some View {
+        Picker("Folder", selection: $model.folder) {
+            Text("All Folders").tag(Int?.none)
+            Divider()
+            ForEach(model.reports.indices, id: \.self) { index in
+                Text(model.folderTitles[index]).tag(Int?.some(index))
+            }
+        }
+        .labelsHidden()
+        .frame(maxWidth: 280, alignment: .trailing)  // in line with the Filter field below
     }
 
     private var controls: some View {
         HStack(spacing: 12) {
-            Picker("Show", selection: $model.filter) {
-                ForEach(ResultFilter.allCases) { filter in
-                    Text("\(filter.title) (\(model.counts[filter, default: 0]))").tag(filter)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
+            CategoryButtons(selection: $model.filter, titles: ResultFilter.allCases.map { filter in
+                String(localized: "\(filter.title) (\(model.counts[filter, default: 0]))")
+            })
+            .layoutPriority(1)  // at their full width, but never at the cost of the field's minimum
             Spacer(minLength: 8)
             TextField("Filter", text: $model.search)
                 .textFieldStyle(.roundedBorder)
-                .frame(maxWidth: 220)
+                .frame(minWidth: 120, maxWidth: 220)
         }
     }
 
     private var table: some View {
+        // The ideal widths together fit the window as it opens, with the Folder column and without.
         Table(model.visibleRows, selection: $selection) {
+            // Declared either way and hidden for one folder: a column inside `if` needs macOS 14.4.
+            TableColumn("Folder") { row in
+                Text(model.folderTitles[row.folder])
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .help(model.reports[row.folder].rootPath)
+            }
+            .width(min: 80, ideal: 100)
+            .defaultVisibility(model.isSeveral ? .visible : .hidden)
             TableColumn("Original Location") { row in
                 Text(row.original)
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .help(row.original)
             }
-            .width(min: 180, ideal: 340)
+            .width(min: 180, ideal: 280)
             TableColumn("Now") { row in
                 Text(row.result)
                     .lineLimit(1)
@@ -326,7 +438,7 @@ struct ResultsView: View {
                     .foregroundStyle(row.category == .renamed ? Color.orange : Color.primary)
                     .help(row.result)
             }
-            .width(min: 120, ideal: 220)
+            .width(min: 120, ideal: 190)
             TableColumn("Note") { row in
                 Text(row.note)
                     .lineLimit(1)
@@ -334,6 +446,7 @@ struct ResultsView: View {
                     .foregroundStyle(row.category == .problem ? Color.red : Color.secondary)
                     .help(row.note)
             }
+            .width(min: 100, ideal: 240)
         }
         .id(model.generation)
         .onChange(of: model.generation) {
@@ -365,7 +478,7 @@ struct ResultsView: View {
             Spacer()
             Button("Copy Report", action: model.copyReport)
             Button("Save Report…", action: model.saveReport)
-            Button("Show Folder", action: model.revealFolder)
+            Button(model.shownFolderPath == nil ? "Show Folders" : "Show Folder", action: model.revealFolder)
             Button("Done", action: close)
         }
     }

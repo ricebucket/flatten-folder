@@ -8,16 +8,45 @@ extension FlattenReport {
     /// (see `ReportQuoting`). The fields of a line are separated by two spaces or more, which a
     /// name shown as it is never contains, so a script can split them apart exactly.
     public func plainText() -> String {
-        var header = [
+        let header = [
             localized("Flatten Folder report"),
-            localized("Folder: \(ReportQuoting.field(rootPath))"),
+            folderLine,
             localized("Date: \(startedAt.formatted(date: .long, time: .standard))"),
-        ]
-        // Problems with the folder as a whole, such as being stopped early.
-        for problem in problems where problem.path.isEmpty {
-            header.append(ReportQuoting.oneLine(problem.message))
-        }
+        ] + wholeFolderLines
+        return Self.assemble(header: header, body: sections)
+    }
 
+    /// Several folders flattened together, as one text: the header, then for each folder a
+    /// "Folder:" line, with any lines about the folder as a whole, and after it that folder's
+    /// sections, as in a one-folder report. A single report is the same as `plainText()`.
+    public static func plainText(for reports: [FlattenReport]) -> String {
+        if reports.count == 1 { return reports[0].plainText() }
+        let date = reports.map(\.startedAt).min() ?? Date()
+        let header = [
+            localized("Flatten Folder report"),
+            localized("Date: \(date.formatted(date: .long, time: .standard))"),
+        ]
+        var body: [String] = []
+        for report in reports {
+            body.append("")
+            body.append(report.folderLine)
+            body += report.wholeFolderLines
+            body += report.sections
+        }
+        return assemble(header: header, body: body)
+    }
+
+    private var folderLine: String {
+        localized("Folder: \(ReportQuoting.field(rootPath))")
+    }
+
+    /// Problems with the folder as a whole, such as being stopped early.
+    private var wholeFolderLines: [String] {
+        problems.filter { $0.path.isEmpty }.map { ReportQuoting.oneLine($0.message) }
+    }
+
+    /// The moved items, the trashed folders and any problems, each section after a blank line.
+    private var sections: [String] {
         var body: [String] = [""]
         if moved.isEmpty {
             body.append(localized("Nothing was moved into \(ReportQuoting.inline(rootName))."))
@@ -55,7 +84,11 @@ extension FlattenReport {
                 body.append("  " + ReportQuoting.field(problem.path) + "  —  " + ReportQuoting.oneLine(problem.message))
             }
         }
+        return body
+    }
 
+    private static func assemble(header: [String], body: [String]) -> String {
+        var header = header
         // A straight double quote only ever opens or closes a quoted name, so explain them when
         // there are any.
         if (header + body).contains(where: { $0.unicodeScalars.contains("\"") }) {

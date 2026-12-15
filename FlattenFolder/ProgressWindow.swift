@@ -61,8 +61,16 @@ final class ProgressWindowController: NSWindowController {
         model.fraction = fraction
     }
 
+    func update(title: String) {
+        model.title = title
+    }
+
     func disableButton() {
         model.buttonEnabled = false
+    }
+
+    func enableButton() {
+        model.buttonEnabled = true
     }
 }
 
