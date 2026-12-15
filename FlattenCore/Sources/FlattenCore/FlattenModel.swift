@@ -28,8 +28,6 @@ public struct PlannedMove: Sendable, Hashable {
     /// Path relative to the folder being flattened, e.g. "Trip/Day 1/IMG_0001.JPG".
     public let relativePath: String
     public let kind: ItemKind
-    /// A "._name" companion sat next to this item when the folder was scanned.
-    public let hasAppleDoubleCompanion: Bool
 
     public var name: String { PathUtilities.lastComponent(relativePath) }
     public var depth: Int { PathUtilities.depth(relativePath) }
@@ -44,8 +42,13 @@ public struct PlannedMove: Sendable, Hashable {
 
 /// Everything the scan found; nothing on disk has changed yet.
 public struct FlattenPlan: Sendable {
+    /// The folder's real path, with any symbolic links on the way resolved.
     public let rootPath: String
     let rootDevice: dev_t
+    /// The identity of the folder and of every subfolder the scan opened up (by relative path):
+    /// flattening only works in folders that are still these.
+    let rootID: FileID
+    let folderIDs: [String: FileID]
     /// Items to move into the root, in the order they will be moved.
     public let moves: [PlannedMove]
     /// Every subfolder that will be emptied (relative paths, packages excluded).

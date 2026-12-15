@@ -10,11 +10,13 @@
 #     on every build, so Finder loads the installed extension
 #   • enables the Finder extension (the same switch as in System Settings) and restarts it
 set -euo pipefail
+
+DEST_DIR="${1:-$HOME/Applications}"
+[[ "$DEST_DIR" == /* ]] || DEST_DIR="$PWD/$DEST_DIR"  # relative to where this was run from
 cd "$(dirname "$0")/.."
 
 APP_NAME="Flatten Folder.app"
 BUILT="$PWD/build/DerivedData/Build/Products/Release/$APP_NAME"
-DEST_DIR="${1:-$HOME/Applications}"
 DEST="$DEST_DIR/$APP_NAME"
 LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 
@@ -72,7 +74,7 @@ if [[ "$registered" != true ]]; then
     exit 1
 fi
 
-running_copies() { pgrep -f "$EXT_PROCESS" | wc -l | tr -d ' '; }
+running_copies() { { pgrep -f "$EXT_PROCESS" || true; } | wc -l | tr -d ' '; }
 
 # Turn the extension off and on again, so Finder starts one fresh copy of the new version. Finder
 # sometimes starts two, which shows the menu item twice: then stop both and start it again.
@@ -101,4 +103,4 @@ case "$running" in
             "appear twice. Run this script again." ;;
 esac
 echo
-echo "Done. In Finder, right-click a folder and choose “Flatten Folder…”."
+echo "Done. In Finder, right-click a folder and choose “Flatten Folder”."

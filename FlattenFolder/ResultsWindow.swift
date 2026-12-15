@@ -52,8 +52,15 @@ final class ResultsModel: ObservableObject {
     let rows: [ResultRow]
     let counts: [ResultFilter: Int]
     @Published var filter: ResultFilter = .all { didSet { refresh() } }
-    @Published var search = "" { didSet { refresh() } }
+    /// What the filter field holds. The list follows once typing pauses.
+    @Published var search = "" { didSet { refreshSoon() } }
     @Published private(set) var visibleRows: [ResultRow] = []
+    /// Changes whenever the rows shown change. The table is then built afresh, which with thousands
+    /// of rows is far quicker than comparing old and new; it starts again at the top.
+    @Published private(set) var generation = 0
+    private var pendingRefresh: Task<Void, Never>?
+    /// Each row's text as the filter field matches it, folded once rather than on every search.
+    private lazy var searchTexts: [String] = rows.map { Self.fold($0.original + "\n" + $0.result + "\n" + $0.note) }
 
     init(report: FlattenReport) {
         self.report = report
@@ -85,14 +92,29 @@ final class ResultsModel: ObservableObject {
         return String(localized: "\(count) items also brought along their hidden “._” metadata file (used on exFAT/FAT disks), renamed to match.")
     }
 
-    private func refresh() {
-        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
-        visibleRows = rows.filter { row in
-            filter.includes(row.category) && (query.isEmpty
-                || row.original.localizedCaseInsensitiveContains(query)
-                || row.result.localizedCaseInsensitiveContains(query)
-                || row.note.localizedCaseInsensitiveContains(query))
+    private func refreshSoon() {
+        pendingRefresh?.cancel()
+        pendingRefresh = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(250))
+            guard !Task.isCancelled else { return }
+            self?.refresh()
         }
+    }
+
+    private func refresh() {
+        pendingRefresh?.cancel()
+        pendingRefresh = nil
+        let query = Self.fold(search.trimmingCharacters(in: .whitespacesAndNewlines))
+        let texts = query.isEmpty ? [] : searchTexts
+        visibleRows = rows.filter { row in
+            filter.includes(row.category) && (query.isEmpty || texts[row.id].range(of: query, options: .literal) != nil)
+        }
+        generation += 1
+    }
+
+    /// Ignores case, as the user's language does, and how an accented letter happens to be encoded.
+    private static func fold(_ text: String) -> String {
+        text.folding(options: .caseInsensitive, locale: .current).precomposedStringWithCanonicalMapping
     }
 
     private static func makeRows(_ report: FlattenReport) -> [ResultRow] {
@@ -116,15 +138,22 @@ final class ResultsModel: ObservableObject {
                 original: item.originalPath, result: item.newName,
                 note: notes.joined(separator: " · "), revealPath: root + "/" + item.newName))
         }
+        // Where each outermost folder went in the Trash; the folders inside it went along.
+        var trashLocations: [String: String] = [:]
+        for folder in report.removedFolders {
+            if let url = folder.trashURL { trashLocations[folder.trashedWith] = url.path(percentEncoded: false) }
+        }
         for folder in report.removedFolders {
             let outermost = folder.path == folder.trashedWith
+            // Scalars, as elsewhere: a name may begin with a combining mark that joins the "/".
+            let insideOutermost = String(folder.path.unicodeScalars.dropFirst(folder.trashedWith.unicodeScalars.count))
             rows.append(ResultRow(
                 id: rows.count, category: .removedFolder,
                 original: folder.path + "/", result: String(localized: "Trash"),
                 note: outermost
                     ? String(localized: "Empty folder moved to the Trash")
                     : String(localized: "Empty; in the Trash inside \(ReportQuoting.inline(folder.trashedWith))"),
-                revealPath: folder.trashURL?.path(percentEncoded: false)))
+                revealPath: trashLocations[folder.trashedWith].map { $0 + insideOutermost }))
         }
         for problem in report.problems {
             rows.append(ResultRow(
@@ -168,7 +197,7 @@ final class ResultsModel: ObservableObject {
 
     func saveReport() {
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = String(localized: "Flatten report - \(report.rootName).txt")
+        panel.nameFieldStringValue = String(localized: "Flatten Folder report - \(report.rootName).txt")
         panel.allowedContentTypes = [.plainText]
         panel.canCreateDirectories = true
         guard panel.runModal() == .OK, let url = panel.url else { return }
@@ -282,7 +311,7 @@ struct ResultsView: View {
 
     private var table: some View {
         Table(model.visibleRows, selection: $selection) {
-            TableColumn("Original location") { row in
+            TableColumn("Original Location") { row in
                 Text(row.original)
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -305,6 +334,12 @@ struct ResultsView: View {
                     .foregroundStyle(row.category == .problem ? Color.red : Color.secondary)
                     .help(row.note)
             }
+        }
+        .id(model.generation)
+        .onChange(of: model.generation) {
+            // Keep only the selected rows that are still shown.
+            guard !selection.isEmpty else { return }
+            selection.formIntersection(model.visibleRows.map(\.id))
         }
         .contextMenu(forSelectionType: ResultRow.ID.self) { ids in
             Button("Show in Finder") { model.reveal(ids) }
@@ -332,7 +367,6 @@ struct ResultsView: View {
             Button("Save Report…", action: model.saveReport)
             Button("Show Folder", action: model.revealFolder)
             Button("Done", action: close)
-                .keyboardShortcut(.defaultAction)
         }
     }
 }

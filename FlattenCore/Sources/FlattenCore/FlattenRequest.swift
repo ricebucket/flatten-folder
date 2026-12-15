@@ -26,8 +26,19 @@ public enum FlattenRequest {
               let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
               let encoded = components.percentEncodedQueryItems?.first(where: { $0.name == "path" })?.value,
               let path = encoded.removingPercentEncoding,
-              path.hasPrefix("/")
+              path.hasPrefix("/"), isPlainPath(path)
         else { return nil }
         return URL(fileURLWithPath: path, isDirectory: true)
+    }
+
+    /// Finder always names a folder by a plain path. A NUL would cut the path short in every
+    /// system call, and "." or ".." would make it lead somewhere other than it seems to.
+    private static func isPlainPath(_ path: String) -> Bool {
+        // Scalars, as in PathUtilities: "/" + a combining mark is a single Character.
+        let scalars = path.unicodeScalars
+        if scalars.contains("\0") { return false }
+        return !scalars.split(separator: "/").contains { component in
+            component.elementsEqual(".".unicodeScalars) || component.elementsEqual("..".unicodeScalars)
+        }
     }
 }

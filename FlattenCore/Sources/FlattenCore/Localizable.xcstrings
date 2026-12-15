@@ -129,12 +129,42 @@
         }
       }
     },
-    "Couldn’t move this “._” metadata file: %@." : {
+    "Couldn’t move this “._” metadata file to the Trash with its folder." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法移动此“._”元数据文件：%@。"
+            "value" : "无法将此“._”元数据文件随其文件夹移到废纸篓。"
+          }
+        }
+      }
+    },
+    "Couldn’t move this “._” metadata file to the Trash with its folder: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法将此“._”元数据文件随其文件夹移到废纸篓：%@"
+          }
+        }
+      }
+    },
+    "Couldn’t move this “._” metadata file with its file (%@); it stays, and so does its folder." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法让此“._”元数据文件随其文件一起移动（%@）；它会保留在原处，所在的文件夹也会保留。"
+          }
+        }
+      }
+    },
+    "Couldn’t open this folder again (%@), so nothing in it was moved." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法再次打开此文件夹（%@），因此其中的内容都未移动。"
           }
         }
       }
@@ -354,7 +384,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "它是一个包（如应用），访达会将其显示为文件。"
+            "value" : "它是一个包（如 App），访达会将其显示为文件。"
           }
         }
       }
@@ -389,6 +419,16 @@
         }
       }
     },
+    "It’s an Applications folder." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它是一个“应用程序”文件夹。"
+          }
+        }
+      }
+    },
     "It’s in the Trash." : {
       "localizations" : {
         "zh-Hans" : {
@@ -399,12 +439,42 @@
         }
       }
     },
+    "It’s inside a package (like an app), which Finder shows as a file." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它位于一个包（如 App）中，访达会将该包显示为文件。"
+          }
+        }
+      }
+    },
     "It’s inside a system folder." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "它位于系统文件夹中。"
+          }
+        }
+      }
+    },
+    "It’s inside an Applications folder." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它位于“应用程序”文件夹中。"
+          }
+        }
+      }
+    },
+    "It’s inside your Library folder, where apps keep their data." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它位于你的“资源库”文件夹中，App 在那里存放它们的数据。"
           }
         }
       }
@@ -439,12 +509,42 @@
         }
       }
     },
+    "It’s too near the top of the startup disk." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它离启动磁盘的顶层太近。"
+          }
+        }
+      }
+    },
     "It’s your home folder." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "它是你的个人文件夹。"
+          }
+        }
+      }
+    },
+    "Left alone: it was replaced, or turned into a link, after the scan, so nothing in it was moved." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保持原样：扫描之后它被替换或变成了链接，因此其中的内容都未移动。"
+          }
+        }
+      }
+    },
+    "Left alone: it was replaced, or turned into a link, while it was being scanned." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保持原样：它在扫描过程中被替换或变成了链接。"
           }
         }
       }
@@ -522,6 +622,36 @@
         }
       }
     },
+    "Not moved to the Trash: a final check couldn’t read it (%@)." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未移到废纸篓：最终检查无法读取它（%@）。"
+          }
+        }
+      }
+    },
+    "Not moved to the Trash: a final check couldn’t tell where it is." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未移到废纸篓：最终检查无法确定它的位置。"
+          }
+        }
+      }
+    },
+    "Not moved to the Trash: a final check found it is no longer a plain folder." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未移到废纸篓：最终检查发现它已不再是普通文件夹。"
+          }
+        }
+      }
+    },
     "Not moved to the Trash: a final check found it is no longer empty." : {
       "localizations" : {
         "zh-Hans" : {
@@ -532,12 +662,52 @@
         }
       }
     },
+    "Not moved to the Trash: a folder it’s in was replaced, or turned into a link." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未移到废纸篓：它所在的某个文件夹被替换或变成了链接。"
+          }
+        }
+      }
+    },
+    "Not moved: its “._” metadata file couldn’t move with it (%@)." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未移动：它的“._”元数据文件无法随它一起移动（%@）。"
+          }
+        }
+      }
+    },
     "Nothing was moved into %@." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "未将任何项目移入%@。"
+          }
+        }
+      }
+    },
+    "Nothing was moved: the folder couldn’t be opened again (%@)." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未移动任何内容：无法再次打开该文件夹（%@）。"
+          }
+        }
+      }
+    },
+    "Nothing was moved: the folder was moved or replaced after the scan." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未移动任何内容：扫描之后该文件夹被移动或替换了。"
           }
         }
       }
@@ -628,6 +798,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已跳过：它是另一个磁盘或宗卷。"
+          }
+        }
+      }
+    },
+    "Skipped: on this disk, names starting with “._” are kept for metadata files." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已跳过：在这个磁盘上，以“._”开头的名称专用于元数据文件。"
           }
         }
       }

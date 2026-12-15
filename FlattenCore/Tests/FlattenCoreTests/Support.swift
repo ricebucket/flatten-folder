@@ -13,8 +13,10 @@ final class Sandbox {
     let trash: URL
 
     init() throws {
-        let parent = ProcessInfo.processInfo.environment["FLATTEN_TEST_DIR"]
-            .map { URL(fileURLWithPath: $0, isDirectory: true) } ?? FileManager.default.temporaryDirectory
+        let given = ProcessInfo.processInfo.environment["FLATTEN_TEST_DIR"]
+            ?? PathUtilities.cleanPath(FileManager.default.temporaryDirectory)
+        // The real path (/private/var/…, not /var/…), as the planner reports the folder by it.
+        let parent = URL(fileURLWithPath: FileSystemPrimitives.realPath(given) ?? given, isDirectory: true)
         base = parent.appendingPathComponent("flatten-test-\(UUID().uuidString)", isDirectory: true)
         root = base.appendingPathComponent("X", isDirectory: true)
         trash = base.appendingPathComponent("Trash", isDirectory: true)
@@ -23,14 +25,17 @@ final class Sandbox {
     }
 
     deinit {
-        // Undo anything that would block deletion (locked files, unreadable folders) first.
-        if let walker = FileManager.default.enumerator(atPath: base.path(percentEncoded: false)) {
-            for case let rel as String in walker {
-                let path = base.path(percentEncoded: false) + "/" + rel
-                chflags(path, 0)
-            }
-        }
+        // Unlock locked files first, or they would block deletion.
+        Self.unlockAll(PathUtilities.cleanPath(base))
         try? FileManager.default.removeItem(at: base)
+    }
+
+    /// Reads folders directly: Foundation's listing hides a "._" file whose partner is beside it.
+    private static func unlockAll(_ path: String) {
+        chflags(path, 0)
+        guard case .success(let st) = FileSystemPrimitives.lstatEntry(path), st.type == .directory,
+              case .success(let names) = FileSystemPrimitives.listDirectory(path) else { return }
+        for name in names { unlockAll(path + "/" + name) }
     }
 
     var rootPath: String { PathUtilities.cleanPath(root) }
@@ -63,6 +68,30 @@ final class Sandbox {
     }
 
     func exists(_ rel: String) -> Bool { FileSystemPrimitives.exists(path(rel)) }
+
+    /// True on exFAT and FAT disks, where macOS keeps attributes in "._" files and moves them itself.
+    var keepsMetadataInDotUnderscoreFiles: Bool {
+        let fd = open(rootPath, O_RDONLY | O_DIRECTORY)
+        defer { close(fd) }
+        return FileSystemPrimitives.keepsMetadataInDotUnderscoreFiles(fd)
+    }
+
+    /// Deletes every "._" file in the tree. On exFAT/FAT disks macOS writes one next to nearly
+    /// every item it creates, holding attributes such as where a file came from; tests that compare
+    /// whole reports call this once they've made their files. Other disks have none.
+    func removeAutomaticMetadataFiles(in rel: String = "") {
+        guard case .success(let names) = FileSystemPrimitives.listDirectory(path(rel)) else { return }
+        for name in names {
+            let child = rel.isEmpty ? name : rel + "/" + name
+            if AppleDouble.companionName(of: name) != nil {
+                // exFAT lists a name written precomposed ("é") decomposed, and deletes a "._" file
+                // only by the precomposed spelling.
+                if unlink(path(child)) != 0 { unlink(path(rel) + "/" + name.precomposedStringWithCanonicalMapping) }
+            } else if case .success(let st) = FileSystemPrimitives.lstatEntry(path(child)), st.type == .directory {
+                removeAutomaticMetadataFiles(in: child)
+            }
+        }
+    }
 
     func contents(_ rel: String) -> String? {
         guard let data = FileManager.default.contents(atPath: path(rel)) else { return nil }

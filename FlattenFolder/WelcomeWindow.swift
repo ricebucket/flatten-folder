@@ -56,7 +56,7 @@ struct WelcomeView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Flatten Folder")
                         .font(.title2.weight(.semibold))
-                    Text("In Finder, right-click a folder and choose Flatten Folder….")
+                    Text("In Finder, right-click a folder and choose Flatten Folder.")
                         .foregroundStyle(.secondary)
                 }
             }
@@ -86,7 +86,7 @@ struct WelcomeView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Flattening a folder:")
                     .fontWeight(.medium)
-                Label("moves every file in its subfolders directly into it, naming clashes like “photo-2.jpg”", systemImage: "arrow.up.doc")
+                Label("moves every file in its subfolders directly into it, numbering clashing names like “photo-2.jpg”", systemImage: "arrow.up.doc")
                 Label("leaves files already in the folder alone and keeps every modification date", systemImage: "clock")
                 Label("moves the emptied subfolders to the Trash, after checking they really are empty", systemImage: "trash")
                 Label("always asks first, and lists everything it did afterwards", systemImage: "list.bullet.rectangle")
@@ -116,7 +116,7 @@ struct WelcomeView: View {
                     (model.extensionEnabled ? Text("The Finder extension is on.") : Text("The Finder extension is off."))
                         .fontWeight(.medium)
                     if !model.extensionEnabled {
-                        Text("Turn on “Flatten Folder” in System Settings › General › Login Items & Extensions.")
+                        Text("Click Extension Settings and turn on “Flatten Folder”.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }

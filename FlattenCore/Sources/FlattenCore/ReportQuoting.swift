@@ -17,7 +17,8 @@ public enum ReportQuoting {
 
     /// True if `name` holds anything that could be misread: the report's own marks (→, straight
     /// or curly double quotes), a backslash, a control or invisible formatting character (line
-    /// breaks, tabs, right-to-left marks), two spaces in a row, or a space at either end.
+    /// breaks, tabs, right-to-left marks, zero-width spaces), two spaces in a row, or a space at
+    /// either end.
     public static func needsQuotes(_ name: String) -> Bool {
         let scalars = name.unicodeScalars
         guard let first = scalars.first, let last = scalars.last else { return true }
@@ -48,8 +49,11 @@ public enum ReportQuoting {
             case "\t": out += "\\t"
             default:
                 if needsEscape(scalar) {
-                    let hex = String(scalar.value, radix: 16, uppercase: true)
-                    out += "\\u" + String(repeating: "0", count: 4 - hex.count) + hex
+                    // Above U+FFFF, two escapes (a UTF-16 surrogate pair), as JSON writes them.
+                    for unit in String(Character(scalar)).utf16 {
+                        let hex = String(unit, radix: 16, uppercase: true)
+                        out += "\\u" + String(repeating: "0", count: 4 - hex.count) + hex
+                    }
                 } else {
                     out.unicodeScalars.append(scalar)
                 }
@@ -72,8 +76,11 @@ public enum ReportQuoting {
         switch scalar.value {
         case 0x00...0x1F, 0x7F...0x9F: return true  // control characters, line breaks and tabs among them
         case 0x2028, 0x2029: return true  // line and paragraph separators
-        case 0x061C, 0x200E, 0x200F, 0x202A...0x202E, 0x2066...0x2069: return true  // text direction controls
-        default: return false
+        // Joiners and tag characters build emoji (👨‍👩‍👧, flags) and the letters of some scripts.
+        case 0x200C, 0x200D, 0xE0020...0xE007F: return false
+        // Every other invisible formatting character: text direction controls, zero-width spaces,
+        // soft hyphens, byte order marks, …
+        default: return scalar.properties.generalCategory == .format
         }
     }
 }

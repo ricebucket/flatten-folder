@@ -12,32 +12,32 @@
         }
       }
     },
-    "%@ can’t be flattened" : {
+    "%@ can’t be flattened." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法展平%@"
+            "value" : "无法展平%@。"
           }
         }
       }
     },
-    "%@ has no subfolders" : {
+    "%@ has no subfolders." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@没有子文件夹"
+            "value" : "%@没有子文件夹。"
           }
         }
       }
     },
-    "%@ is still being flattened" : {
+    "%@ is still being flattened." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@仍在展平中"
+            "value" : "%@仍在展平中。"
           }
         }
       }
@@ -253,6 +253,16 @@
         }
       }
     },
+    "Click Extension Settings and turn on “Flatten Folder”." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请点按“扩展设置”，然后打开“展平文件夹”。"
+          }
+        }
+      }
+    },
     "Click Stop in its progress window first, or wait for it to finish." : {
       "localizations" : {
         "zh-Hans" : {
@@ -293,16 +303,6 @@
         }
       }
     },
-    "Couldn’t look inside %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法查看%@的内容"
-          }
-        }
-      }
-    },
     "Cut" : {
       "localizations" : {
         "zh-Hans" : {
@@ -328,7 +328,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "连按一行即可在访达中显示。"
+            "value" : "连按一行即可在访达中显示该项目。"
           }
         }
       }
@@ -436,23 +436,33 @@
         }
       }
     },
+    "Flatten Folder couldn’t look inside %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“展平文件夹”无法查看%@的内容。"
+          }
+        }
+      }
+    },
+    "Flatten Folder report - %@.txt" : {
+      "comment" : "File name for a saved report; %@ is the folder’s name.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展平文件夹报告 - %@.txt"
+          }
+        }
+      }
+    },
     "Flatten a Folder…" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "展平文件夹…"
-          }
-        }
-      }
-    },
-    "Flatten report - %@.txt" : {
-      "comment" : "File name for a saved report; %@ is the folder’s name.",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "展平报告 - %@.txt"
           }
         }
       }
@@ -529,12 +539,12 @@
         }
       }
     },
-    "In Finder, right-click a folder and choose Flatten Folder…." : {
+    "In Finder, right-click a folder and choose Flatten Folder." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在访达中右键点按文件夹，然后选取“展平文件夹…”。"
+            "value" : "在访达中右键点按文件夹，然后选取“展平文件夹”。"
           }
         }
       }
@@ -601,6 +611,16 @@
         }
       }
     },
+    "Moving empty folders to the Trash…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在将空文件夹移到废纸篓…"
+          }
+        }
+      }
+    },
     "No matches." : {
       "localizations" : {
         "zh-Hans" : {
@@ -631,18 +651,28 @@
         }
       }
     },
+    "Nothing in %@ can be flattened." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@中没有可展平的内容。"
+          }
+        }
+      }
+    },
     "Now" : {
       "comment" : "Column: an item’s name now, or where it went.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "现在"
+            "value" : "现位置"
           }
         }
       }
     },
-    "Original location" : {
+    "Original Location" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -747,7 +777,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "存储报告…"
+            "value" : "保存报告…"
           }
         }
       }
@@ -894,16 +924,6 @@
         }
       }
     },
-    "Turn on “Flatten Folder” in System Settings › General › Login Items & Extensions." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请在“系统设置”›“通用”›“登录项与扩展”中打开“展平文件夹”。"
-          }
-        }
-      }
-    },
     "Undo" : {
       "localizations" : {
         "zh-Hans" : {
@@ -954,6 +974,16 @@
         }
       }
     },
+    "and %lld more" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以及另外 %lld 项"
+          }
+        }
+      }
+    },
     "leaves files already in the folder alone and keeps every modification date" : {
       "localizations" : {
         "zh-Hans" : {
@@ -964,12 +994,12 @@
         }
       }
     },
-    "moves every file in its subfolders directly into it, naming clashes like “photo-2.jpg”" : {
+    "moves every file in its subfolders directly into it, numbering clashing names like “photo-2.jpg”" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "将子文件夹中的所有文件直接移入其中，重名的文件命名为“photo-2.jpg”这样的名称"
+            "value" : "将子文件夹中的所有文件直接移入其中，并为重名的文件编号，如“photo-2.jpg”"
           }
         }
       }

@@ -26,7 +26,7 @@ final class FlattenSession {
     func start() {
         NSApp.activate()
         if case .ineligible(let reason) = FolderEligibility.check(folder) {
-            showAlert(String(localized: "\(quotedName) can’t be flattened"), reason)
+            showAlert(String(localized: "\(quotedName) can’t be flattened."), reason)
             completion(nil)
             return
         }
@@ -71,29 +71,43 @@ final class FlattenSession {
             plan = found
         case .failure(let error):
             if !(error is CancellationError) {
-                showAlert(String(localized: "Couldn’t look inside \(quotedName)"), error.localizedDescription)
+                showAlert(String(localized: "Flatten Folder couldn’t look inside \(quotedName)."), error.localizedDescription)
             }
             completion(nil)
             return
         }
 
         if plan.hasNothingToDo {
-            showAlert(String(localized: "\(quotedName) has no subfolders"),
-                      String(localized: "There’s nothing to flatten."), style: .informational)
+            if plan.problems.isEmpty {
+                showAlert(String(localized: "\(quotedName) has no subfolders."),
+                          String(localized: "There’s nothing to flatten."), style: .informational)
+            } else {
+                // It has subfolders, but every one was skipped (another disk, unreadable, …).
+                showAlert(String(localized: "Nothing in \(quotedName) can be flattened."), Self.describe(plan.problems))
+            }
             completion(nil)
             return
         }
-        guard confirm() else {
+        // The scan works on the folder the path really leads to: judge that one too.
+        let resolved = URL(fileURLWithPath: plan.rootPath, isDirectory: true)
+        if case .ineligible(let reason) = FolderEligibility.check(resolved) {
+            showAlert(String(localized: "\(quotedName) can’t be flattened."), reason)
+            completion(nil)
+            return
+        }
+        guard confirm(plan) else {
             completion(nil)
             return
         }
         run(plan)
     }
 
-    private func confirm() -> Bool {
+    private func confirm(_ plan: FlattenPlan) -> Bool {
         let alert = NSAlert()
         alert.alertStyle = .warning
         alert.messageText = String(localized: "Flatten \(quotedName)?")
+        // Where it is, in full: a folder's name alone can be the same as another's.
+        alert.informativeText = ReportQuoting.field(plan.rootPath)
         let flatten = alert.addButton(withTitle: String(localized: "Flatten"))
         flatten.hasDestructiveAction = true
         alert.addButton(withTitle: String(localized: "Cancel"))  // also Escape
@@ -116,8 +130,12 @@ final class FlattenSession {
 
         let throttle = Throttle()
         DispatchQueue.global(qos: .userInitiated).async {
+            var stage = RunProgress.Stage.moving
             let report = FlattenExecutor().run(plan, progress: { update in
-                guard throttle.isReady() else { return }
+                // A change of stage always gets through, so Stop is never left on by mistake.
+                let isNewStage = update.stage != stage
+                stage = update.stage
+                guard isNewStage || throttle.isReady() else { return }
                 DispatchQueue.main.async {
                     switch update.stage {
                     case .moving:
@@ -126,7 +144,10 @@ final class FlattenSession {
                             fraction: Double(update.completed) / Double(max(update.total, 1)))
                     case .removingFolders:
                         progress.update(
-                            detail: String(localized: "Moving empty folders to the Trash: \(update.currentItem)"), fraction: nil)
+                            detail: update.currentItem.isEmpty
+                                ? String(localized: "Moving empty folders to the Trash…")
+                                : String(localized: "Moving empty folders to the Trash: \(update.currentItem)"),
+                            fraction: nil)
                         progress.disableButton()  // the remaining step only removes verified-empty folders
                     }
                 }
@@ -139,6 +160,17 @@ final class FlattenSession {
                 self.completion(report)
             }
         }
+    }
+
+    /// The first few problems, one per line, as the report writes them: "name  —  what went wrong".
+    private static func describe(_ problems: [FlattenProblem]) -> String {
+        var lines = problems.prefix(5).map { problem in
+            (problem.path.isEmpty ? "" : ReportQuoting.field(problem.path) + "  —  ") + problem.message
+        }
+        if problems.count > 5 {
+            lines.append(String(localized: "and \(problems.count - 5) more"))
+        }
+        return lines.joined(separator: "\n")
     }
 
     private func showAlert(_ title: String, _ message: String, style: NSAlert.Style = .warning) {

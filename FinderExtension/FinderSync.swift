@@ -16,7 +16,9 @@ final class FinderSync: FIFinderSync {
         super.init()
         updateMonitoredFolders()
         let center = NSWorkspace.shared.notificationCenter
-        for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification] {
+        // A renamed volume moves to a new path in /Volumes.
+        for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification,
+                     NSWorkspace.didRenameVolumeNotification] {
             volumeObservers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 self?.updateMonitoredFolders()
             })

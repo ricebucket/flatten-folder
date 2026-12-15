@@ -136,6 +136,27 @@ import Testing
         #expect(report.problems.isEmpty)
     }
 
+    /// Each item goes straight to the next free number rather than trying every taken name again,
+    /// which made thousands of files with one name take minutes.
+    @Test func manyFilesWithOneNameAreNumberedInOrder() throws {
+        let box = try Sandbox()
+        try box.file("photo.jpg", "already here")
+        for folder in 0..<400 {
+            try box.file(String(format: "day %03d/photo.jpg", folder), "\(folder)")
+        }
+
+        let report = try box.flatten()
+
+        #expect(report.moved.count == 400)
+        #expect(report.renamedCount == 400)
+        #expect(report.problems.isEmpty)
+        for (index, item) in report.moved.enumerated() {
+            #expect(item.newName == "photo-\(index + 2).jpg")
+            #expect(box.contents(item.newName) == "\(index)")
+        }
+        #expect(box.contents("photo.jpg") == "already here")
+    }
+
     @Test func longNamesStillGetAUniqueName() throws {
         let box = try Sandbox()
         let long = String(repeating: "n", count: 251) + ".txt"
@@ -251,18 +272,81 @@ import Testing
         try box.file("photo.jpg", "root")
         try box.file("a/photo.jpg", "a")
         try box.file("a/._photo.jpg", "a-attributes")
-        try box.file("a/._orphan", "orphan")
+        try box.file("a/._orphan", "orphan")  // its file is gone
 
         let report = try box.flatten()
 
         #expect(box.contents("photo-2.jpg") == "a")
         #expect(box.contents("._photo-2.jpg") == "a-attributes")
-        #expect(box.contents("._orphan") == "orphan")
         let photo = try #require(report.moved.first { $0.originalPath == "a/photo.jpg" })
         #expect(photo.newName == "photo-2.jpg")
         #expect(photo.appleDoubleName == "._photo-2.jpg")
-        #expect(report.moved.map(\.originalPath).sorted() == ["a/._orphan", "a/photo.jpg"])
+        // A "._" file whose file is gone is clutter: it stays in its folder and goes to the Trash with it.
+        #expect(report.moved.map(\.originalPath) == ["a/photo.jpg"])
+        #expect(!box.exists("._orphan"))
+        #expect(FileSystemPrimitives.exists(box.trashPath + "/a/._orphan"))
         #expect(box.trashNames() == ["a"])
+        #expect(report.problems.isEmpty)
+    }
+
+    /// A file and its "._" file move together or not at all: if the "._" file can't follow, the
+    /// file goes back where it was.
+    @Test func aFileStaysWhenItsMetadataFileCantFollowIt() throws {
+        let box = try Sandbox()
+        try box.file("a/photo.jpg", "photo")
+        let metadata = try box.file("a/._photo.jpg", "attributes")
+        guard !box.keepsMetadataInDotUnderscoreFiles else { return }  // there the system moves "._" files itself
+        guard chflags(metadata, UInt32(UF_IMMUTABLE)) == 0 else { return }  // no file flags on this volume
+
+        let report = try box.flatten()
+
+        #expect(box.contents("a/photo.jpg") == "photo")
+        #expect(box.contents("a/._photo.jpg") == "attributes")
+        #expect(!box.exists("photo.jpg"))
+        #expect(!box.exists("._photo.jpg"))
+        #expect(report.moved.isEmpty)
+        let problem = try #require(report.problems.first { $0.stage == .move })
+        #expect(problem.path == "a/photo.jpg")
+        #expect(problem.message.contains("“._”"))
+        #expect(box.trashNames().isEmpty)
+    }
+
+    /// A "._" file whose file moved without it counts as content, so its folder stays.
+    @Test func aStrandedMetadataFileKeepsItsFolder() throws {
+        let box = try Sandbox()
+        try box.file("a/._photo.jpg", "attributes")
+        try box.dir("b")
+        guard case .success(let root) = FileSystemPrimitives.openRoot(box.rootPath) else {
+            Issue.record("can't open the sandbox")
+            return
+        }
+        defer { close(root) }
+        guard case .success(let rootStat) = FileSystemPrimitives.fstatEntry(root) else {
+            Issue.record("can't stat the sandbox")
+            return
+        }
+        let finder = EmptyFolderFinder(
+            rootPath: box.rootPath, root: root, rootDevice: rootStat.device, options: FlattenOptions(), keep: ["a/._photo.jpg"])
+
+        #expect(finder.findEmptyTrees().trees.map(\.relativePath) == ["b"])
+        let leftovers = finder.leftoverProblems(subfolders: ["a", "b"], removed: ["b"])
+        #expect(leftovers.map(\.path) == ["a"])
+        #expect(leftovers.first?.message.contains("._photo.jpg") == true)
+    }
+
+    /// When a folder goes to the Trash, so does its "._" file beside it, which would otherwise
+    /// belong to nothing.
+    @Test func aFoldersMetadataFileGoesToTheTrashWithIt() throws {
+        let box = try Sandbox()
+        try box.file("a/file.txt", "f")
+        try box.file("._a", "a-attributes")  // in the folder being flattened, beside "a"
+
+        let report = try box.flatten()
+
+        #expect(box.contents("file.txt") == "f")
+        #expect(!box.exists("._a"))
+        // Read the folder directly: Foundation hides a "._" file whose partner is beside it.
+        #expect(try FileSystemPrimitives.listDirectory(box.trashPath).get().sorted() == ["._a", "a"])
         #expect(report.problems.isEmpty)
     }
 
@@ -277,6 +361,111 @@ import Testing
         #expect(box.names() == ["file.txt"])
         #expect(FileSystemPrimitives.exists(box.trashPath + "/a/._b"))
         #expect(report.problems.isEmpty)
+    }
+
+    /// A name counts as taken while its "._" partner is there: on exFAT/FAT disks the system would
+    /// replace or delete that "._" file, and on any disk it would pair a file with a stranger's
+    /// metadata.
+    @Test func namesWhoseMetadataFileIsTakenAreNumbered() throws {
+        let box = try Sandbox()
+        try box.file("._photo.jpg", "root orphan")  // a deleted photo's metadata, in the folder itself
+        try box.file("notes.txt", "root notes")
+        try box.file("a/photo.jpg", "a")
+        // Only a "._" file is metadata; a link with such a name is an item of its own, and the
+        // same rule works the other way round for it.
+        let linked = try box.symlink("b/._notes.txt", to: "elsewhere")
+
+        let report = try box.flatten()
+
+        #expect(box.contents("._photo.jpg") == "root orphan")
+        #expect(box.contents("photo-2.jpg") == "a")
+        #expect(!box.exists("photo.jpg"))
+        #expect(box.contents("notes.txt") == "root notes")
+        if linked && box.keepsMetadataInDotUnderscoreFiles {
+            // There such names are the system's, so the link stays where it is.
+            #expect(report.problems.contains { $0.path == "b/._notes.txt" && $0.stage == .scan })
+            #expect(box.exists("b/._notes.txt"))
+            #expect(!box.exists("._notes-2.txt"))
+        } else {
+            if linked {
+                #expect(report.moved.contains { $0.originalPath == "b/._notes.txt" && $0.newName == "._notes-2.txt" })
+            }
+            #expect(report.problems.isEmpty)
+        }
+    }
+
+    /// A "._" file whose photo is gone stays with its folder, so a photo of that name arriving
+    /// from elsewhere keeps its name and its own "._" file.
+    @Test func anOrphanMetadataFileDoesntTakeAName() throws {
+        let box = try Sandbox()
+        try box.file("a/._IMG_0001.JPG", "orphan")  // its photo is gone
+        try box.file("b/IMG_0001.JPG", "photo")
+        try box.file("b/._IMG_0001.JPG", "photo attributes")
+
+        let report = try box.flatten()
+
+        #expect(box.contents("IMG_0001.JPG") == "photo")
+        #expect(box.contents("._IMG_0001.JPG") == "photo attributes")
+        let photo = try #require(report.moved.first { $0.originalPath == "b/IMG_0001.JPG" })
+        #expect(photo.newName == "IMG_0001.JPG")
+        #expect(photo.appleDoubleName == "._IMG_0001.JPG")
+        #expect(report.moved.count == 1)
+        #expect(FileManager.default.contents(atPath: box.trashPath + "/a/._IMG_0001.JPG") == Data("orphan".utf8))
+        #expect(report.problems.isEmpty)
+    }
+
+    /// exFAT and FAT disks can't refuse to replace an item when renaming, so there a name is first
+    /// claimed with a placeholder. This runs that path on any disk.
+    @Test func reservingANameNeverReplacesAnything() throws {
+        let box = try Sandbox()
+        try box.file("a/one.txt", "one")
+        try box.file("a/two.txt", "two")
+        let locked = try box.file("a/locked.txt", "locked")
+        try box.file("taken.txt", "already here")
+        try box.dir("a/Bundle.app/Contents")
+        let folder = open(box.path("a"), O_RDONLY | O_DIRECTORY)
+        let root = open(box.rootPath, O_RDONLY | O_DIRECTORY)
+        defer { close(folder); close(root) }
+
+        #expect(FileSystemPrimitives.renameOntoReservedName("one.txt", in: folder, to: "one.txt", in: root) == .moved)
+        #expect(box.contents("one.txt") == "one")
+        #expect(FileSystemPrimitives.renameOntoReservedName("two.txt", in: folder, to: "taken.txt", in: root) == .destinationExists)
+        #expect(box.contents("taken.txt") == "already here")
+        #expect(box.contents("a/two.txt") == "two")
+        #expect(FileSystemPrimitives.renameOntoReservedName("Bundle.app", in: folder, to: "Bundle.app", in: root) == .moved)
+        #expect(box.exists("Bundle.app/Contents"))
+        guard chflags(locked, UInt32(UF_IMMUTABLE)) == 0 else { return }  // no file flags on this volume
+        guard case .failed = FileSystemPrimitives.renameOntoReservedName("locked.txt", in: folder, to: "locked.txt", in: root) else {
+            Issue.record("moved a locked file")
+            return
+        }
+        #expect(!box.exists("locked.txt"))  // the placeholder is gone again
+        #expect(box.contents("a/locked.txt") == "locked")
+    }
+
+    /// Finder keeps a folder's localized names in its ".localized" folder.
+    @Test func theFoldersOwnLocalizedNamesStayWithIt() throws {
+        let box = try Sandbox()
+        try box.file(".localized/en.strings", "\"X\" = \"Holiday\";")
+        try box.file("a/b.txt", "b")
+
+        let report = try box.flatten()
+
+        #expect(box.names().filter { !$0.hasPrefix("._") } == [".localized", "b.txt"])
+        #expect(box.names(".localized").filter { !$0.hasPrefix("._") } == ["en.strings"])
+        #expect(box.trashNames() == ["a"])
+        #expect(report.problems.isEmpty)
+    }
+
+    /// Without search permission the folder's items can be listed but not inspected or moved.
+    @Test func aFolderThatCanBeListedButNotOpenedIsUnreadable() throws {
+        let box = try Sandbox()
+        try box.file("a/b.txt", "b")
+        chmod(box.rootPath, 0o644)
+        defer { chmod(box.rootPath, 0o755) }
+        guard case .failure = FileSystemPrimitives.lstatEntry(box.path("a")) else { return }  // permissions ignored
+
+        #expect(throws: FlattenError.self) { try box.plan() }
     }
 
     // MARK: - Removing folders safely
@@ -336,25 +525,56 @@ import Testing
     @Test func aFolderThatGainsContentIsNotTrashed() throws {
         let box = try Sandbox()
         try box.dir("a/b")
-        guard case .success(let rootStat) = FileSystemPrimitives.lstatEntry(box.rootPath) else {
+        guard case .success(let root) = FileSystemPrimitives.openRoot(box.rootPath) else {
+            Issue.record("can't open the sandbox")
+            return
+        }
+        defer { close(root) }
+        guard case .success(let rootStat) = FileSystemPrimitives.fstatEntry(root) else {
             Issue.record("can't stat the sandbox")
             return
         }
-        let finder = EmptyFolderFinder(rootPath: box.rootPath, rootDevice: rootStat.device, options: FlattenOptions())
-        let trees = finder.findEmptyTrees()
-        #expect(trees.map(\.relativePath) == ["a"])
-        #expect(trees.first?.directories == ["a", "a/b"])
+        let finder = EmptyFolderFinder(rootPath: box.rootPath, root: root, rootDevice: rootStat.device, options: FlattenOptions())
+        let found = finder.findEmptyTrees()
+        #expect(found.trees.map(\.relativePath) == ["a"])
+        #expect(found.trees.first?.directories == ["a", "a/b"])
 
         try box.file("a/b/arrived-late.txt", "late")  // appears between the first and the final check
-        let result = FlattenExecutor(trasher: FakeTrasher(folder: box.trash)).trash(trees[0], finder: finder)
+        let result = FlattenExecutor(trasher: FakeTrasher(folder: box.trash))
+            .trash(found.trees[0], finder: finder, chain: FolderChain(root: root), folderIDs: found.folderIDs)
 
         guard case .failure(let problem) = result else {
             Issue.record("trashed a folder that wasn't empty")
             return
         }
         #expect(problem.stage == .trash)
+        #expect(problem.message.contains("no longer empty"))
         #expect(box.exists("a/b/arrived-late.txt"))
         #expect(box.trashNames().isEmpty)
+    }
+
+    /// A folder that is gone by the final check is reported as such, not as "no longer empty".
+    @Test func aFolderThatVanishesBeforeTheFinalCheckIsReportedAsGone() throws {
+        let box = try Sandbox()
+        try box.file("a/b.txt", "b")
+        let plan = try box.plan()
+        var stages: [String] = []
+
+        let report = FlattenExecutor(trasher: FakeTrasher(folder: box.trash)).run(plan, progress: { update in
+            if update.stage == .removingFolders {
+                stages.append(update.currentItem)
+                if update.currentItem == "a" { try? FileManager.default.removeItem(atPath: box.path("a")) }
+            }
+        })
+
+        // The stage changes before the search for empty folders, so Stop can go away at once.
+        #expect(stages == ["", "a"])
+        let problem = try #require(report.problems.first)
+        #expect(problem.path == "a")
+        #expect(problem.stage == .trash)
+        #expect(problem.message.contains(POSIXFailure(code: ENOENT).description))
+        #expect(report.problems.count == 1)
+        #expect(report.removedFolders.isEmpty)
     }
 
     // MARK: - Running

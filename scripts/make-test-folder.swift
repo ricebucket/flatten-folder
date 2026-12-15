@@ -173,8 +173,8 @@ for day in 1...30 {
 
 // MARK: - Items that must not offer "Flatten Folder…"
 
-try text("Not a folder.txt", "Right-click me: Flatten Folder… should not appear, because I'm a file.", date(2020, 2, 2))
-try rtfdPackage("A package.rtfd", "Right-click me: Flatten Folder… should not appear, because Finder treats packages as files.",
+try text("Not a folder.txt", "Right-click me: Flatten Folder should not appear, because I'm a file.", date(2020, 2, 2))
+try rtfdPackage("A package.rtfd", "Right-click me: Flatten Folder should not appear, because Finder treats packages as files.",
                 date(2020, 2, 2))
 try symlink("Link to Edge Cases", to: edge, date(2020, 2, 2))
 
@@ -188,8 +188,8 @@ try text("HOW TO TEST.txt", """
     Trash and run scripts/make-test-folder.sh again.
 
     1. Edge Cases (small, one of everything)
-       Right-click "Edge Cases", choose Flatten Folder…, and click Flatten.
-       The report should say: Moved 19 items (8 renamed) · 17 empty folders moved to the Trash.
+       Right-click "Edge Cases", choose Flatten Folder, and click Flatten.
+       The results window should say: Moved 19 items (8 renamed) · 17 empty folders moved to the Trash.
 
        Then look inside (press Command-Shift-Period in Finder to see hidden files):
        • Clashing names get a number, and the file nearest the top keeps its name:
@@ -197,9 +197,10 @@ try text("HOW TO TEST.txt", """
            IMG_0001.JPG and IMG_0002.JPG from July 1 keep their names; July 2's become
            IMG_0001-2.JPG and IMG_0002-2.JPG; July 3's becomes IMG_0001-3.JPG.
            Select a photo and press Space: it shows the folder and date it came from.
-           backup.tar.gz from 2018 stays; the 2019 one → backup-2.tar.gz
+           backup.tar.gz from 2018 keeps its name; the 2019 one → backup-2.tar.gz
            Work/README.md → README-2.md, because Readme.md is already there (Mac disks ignore
-           upper and lower case in names).
+           upper and lower case in names; on a disk formatted as case-sensitive it keeps its
+           name, and the results window says 7 renamed).
            The two café.txt files are spelled with different Unicode but count as the same name:
            one becomes café-2.txt.
        • Dates don't change: list view's Date Modified still shows 2018 to 2023.
@@ -212,10 +213,10 @@ try text("HOW TO TEST.txt", """
 
     2. Many Files (3,000 photos in 30 day folders, every name used 30 times)
        Expect: Moved 3,000 items (2,900 renamed) · 32 empty folders moved to the Trash.
-       The results window lists all of them; use its filter field and the Renamed tab.
-       To try Stop, click it while files are moving: what's left stays put and no folder is removed.
+       The results window lists all of them; use its filter field and the Renamed button above
+       the list.
 
-    3. These should NOT show Flatten Folder… when you right-click them:
+    3. These should NOT show Flatten Folder when you right-click them:
        • Not a folder.txt (a file)
        • A package.rtfd (Finder treats packages as files)
        • Link to Edge Cases (a link, not a folder)
@@ -224,7 +225,6 @@ try text("HOW TO TEST.txt", """
     4. Also try:
        • Click Cancel in the confirmation: nothing changes.
        • Flatten Edge Cases a second time: it has no subfolders left, so there's nothing to do.
-       • Press Command-Q while Many Files is being flattened: the app won't quit half-way.
     """, date(2020, 1, 1))
 
 try text("测试说明.txt", """
@@ -235,7 +235,7 @@ try text("测试说明.txt", """
     scripts/make-test-folder.sh。
 
     1. Edge Cases（小型，每种情况各一个）
-       右键点按“Edge Cases”，选取“展平文件夹…”，然后点按“展平”。
+       右键点按“Edge Cases”，选取“展平文件夹”，然后点按“展平”。
        结果窗口应显示：已移动 19 个项目（8 个已重命名） · 17 个空文件夹已移到废纸篓。
 
        然后查看其中的内容（在访达中按 Command-Shift-句点可显示隐藏文件）：
@@ -244,8 +244,9 @@ try text("测试说明.txt", """
            7 月 1 日的 IMG_0001.JPG 和 IMG_0002.JPG 保留原名；7 月 2 日的变为
            IMG_0001-2.JPG 和 IMG_0002-2.JPG；7 月 3 日的变为 IMG_0001-3.JPG。
            选中一张照片并按空格键：图上会显示它来自的文件夹和日期。
-           2018 年的 backup.tar.gz 不变；2019 年的那个 → backup-2.tar.gz
-           Work/README.md → README-2.md，因为 Readme.md 已经在那里（Mac 磁盘上的名称不区分大小写）。
+           2018 年的 backup.tar.gz 保留原名；2019 年的那个 → backup-2.tar.gz
+           Work/README.md → README-2.md，因为 Readme.md 已经在那里（Mac 磁盘上的名称不区分大小写；
+           在格式化为区分大小写的磁盘上，它会保留原名，结果窗口会显示 7 个已重命名）。
            两个 café.txt 文件的 Unicode 写法不同，但算作同一个名称：其中一个变为 café-2.txt。
        • 日期不变：列表视图中的“修改日期”仍显示 2018 年到 2023 年。
        • 隐藏文件也会移动：.secret，以及隐藏文件夹 .config 中的 settings.json。
@@ -257,10 +258,9 @@ try text("测试说明.txt", """
 
     2. Many Files（30 个日期文件夹中共 3,000 张照片，每个名称都用了 30 次）
        应显示：已移动 3,000 个项目（2,900 个已重命名） · 32 个空文件夹已移到废纸篓。
-       结果窗口会列出全部项目；可以使用其中的过滤栏和“已重命名”标签。
-       若要试试“停止”，请在文件移动时点按它：尚未移动的内容会留在原处，也不会移除任何文件夹。
+       结果窗口会列出全部项目；可以使用其中的过滤栏和列表上方的“已重命名”按钮。
 
-    3. 右键点按以下项目时，不应出现“展平文件夹…”：
+    3. 右键点按以下项目时，不应出现“展平文件夹”：
        • Not a folder.txt（一个文件）
        • A package.rtfd（访达将包视为文件）
        • Link to Edge Cases（一个链接，不是文件夹）
@@ -269,7 +269,6 @@ try text("测试说明.txt", """
     4. 还可以试试：
        • 在确认对话框中点按“取消”：什么都不会改变。
        • 再次展平 Edge Cases：它已没有子文件夹，所以没有可展平的内容。
-       • 在展平 Many Files 的过程中按 Command-Q：App 不会中途退出。
     """, date(2020, 1, 1))
 
 print("Created \(root.path)")

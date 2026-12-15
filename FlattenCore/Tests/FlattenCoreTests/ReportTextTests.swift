@@ -44,6 +44,11 @@ import Testing
         where makeFile(box.rootPath, path) {
             created.append(path)
         }
+        box.removeAutomaticMetadataFiles()
+        // The names as the volume spells them (HFS+ stores "é" decomposed), and the path each file
+        // was created as, which is also what it holds.
+        let onDisk = created.map { onDiskPath(box.rootPath, $0) ?? $0 }
+        let createdAs = Dictionary(uniqueKeysWithValues: zip(onDisk.map { Data($0.utf8) }, created))
         // "._" files carry a file's metadata on exFAT disks, and travel with their file.
         let metadataFiles = ["Folder → A/a → b.txt": "Folder → A/._a → b.txt",
                              "Folder → A/\u{301}starts with a combining accent.txt": "Folder → A/._\u{301}starts with a combining accent.txt"]
@@ -61,24 +66,25 @@ import Testing
         // Every name in the report is exactly a name on disk.
         #expect(same(read.folder, box.rootPath))
         #expect(read.moved.count == created.count)
-        #expect(Set(read.moved.map { Data($0.from.utf8) }) == Set(created.map { Data($0.utf8) }))
+        #expect(Set(read.moved.map { Data($0.from.utf8) }) == Set(onDisk.map { Data($0.utf8) }))
         let namesNow = try FileSystemPrimitives.listDirectory(box.rootPath).get()
         for item in read.moved {
+            let from = createdAs[Data(item.from.utf8)]
             #expect(namesNow.contains { same($0, item.to) }, "not on disk: \(item.to.debugDescription)")
-            #expect(same(readFile(box.rootPath + "/" + item.to), item.from), "\(item.to.debugDescription) isn't what was at \(item.from.debugDescription)")
+            #expect(same(readFile(box.rootPath + "/" + item.to), from), "\(item.to.debugDescription) isn't what was at \(item.from.debugDescription)")
             // Anything after the names is a note for people, set off by four spaces.
             var notes = ""
             let oldName = PathUtilities.lastComponent(item.from)
             if !same(oldName, item.to) {
                 notes += "    [renamed: \(ReportQuoting.inline(oldName)) was taken]"
             }
-            if metadataFiles[item.from] != nil {
+            if let from, metadataFiles[from] != nil {
                 notes += "    (with its metadata file \(ReportQuoting.inline("._" + item.to)))"
             }
             #expect(same(item.notes, notes), "\(item.from.debugDescription): \(item.notes.debugDescription)")
         }
         for (file, metadataFile) in metadataFiles {
-            let item = try #require(read.moved.first { same($0.from, file) })
+            let item = try #require(read.moved.first { same(createdAs[Data($0.from.utf8)], file) })
             #expect(same(readFile(box.rootPath + "/._" + item.to), metadataFile))
         }
         #expect(Set(read.trashed.map { Data($0.utf8) }) == Set((folders + ["(none)"]).map { Data($0.utf8) }))
@@ -103,6 +109,7 @@ import Testing
         try box.file("a/photo.jpg")
         try box.file("b/c/doc.txt")
         try box.dir("b/c/d")
+        box.removeAutomaticMetadataFiles()
 
         let text = try inEnglish { try box.flatten().plainText() }
         let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
@@ -158,8 +165,12 @@ import Testing
         try box.file("a/photo.jpg")
         try box.file("b/c/doc.txt")
         try box.dir("locked → “x”")
+        box.removeAutomaticMetadataFiles()
         chmod(box.path("locked → “x”"), 0)
         defer { chmod(box.path("locked → “x”"), 0o755) }
+        // exFAT/FAT disks have no permissions: there the folder is simply an empty one.
+        let isLocked: Bool
+        if case .failure = FileSystemPrimitives.listDirectory(box.path("locked → “x”")) { isLocked = true } else { isLocked = false }
 
         let text = try inChinese { try box.flatten().plainText() }
         let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
@@ -168,12 +179,14 @@ import Testing
         #expect(lines[1] == "文件夹：\(box.rootPath)")
         #expect(lines[2].hasPrefix("日期："))
         #expect(lines[3].hasPrefix("带\"直引号\"的名称"))
-        #expect(Array(lines[4...]) == [
+        let moved: [Substring] = [
             "",
             "已将 2 个项目移入“X”（1 个已重命名）：",
             "  a/photo.jpg  →  photo-2.jpg    [已重命名：“photo.jpg”已被占用]",
             "  b/c/doc.txt  →  doc.txt",
             "",
+        ]
+        let rest: [Substring] = isLocked ? [
             "已将 3 个空文件夹移到废纸篓：",
             "  a",
             "  b",
@@ -182,12 +195,23 @@ import Testing
             "问题（1）：",
             "  \"locked → “x”\"  —  无法读取此文件夹（权限被拒绝），因此它及其内容会保留在原处。",
             "",
-        ])
+        ] : [
+            "已将 4 个空文件夹移到废纸篓：",
+            "  a",
+            "  b",
+            "  b/c",
+            "  \"locked → “x”\"",
+            "",
+        ]
+        #expect(Array(lines[4...]) == moved + rest)
     }
 
     @Test func quotesOnlyWhatCouldBeMisread() {
         for name in ["photo.jpg", "a/b/c.txt", "café 🙂 日本語", "Jim’s notes — final (2).txt", "one space",
-                     "no-break\u{00A0}inside", "(none)", "[renamed: x was taken]"] {
+                     "no-break\u{00A0}inside", "(none)", "[renamed: x was taken]",
+                     "family 👨\u{200D}👩\u{200D}👧.jpg",  // joined by zero-width joiners
+                     "flag 🏴\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}.png",  // tag characters
+                     "می\u{200C}خواهم.txt"] {  // a zero-width non-joiner, as Persian writes it
             #expect(same(ReportQuoting.field(name), name))
             #expect(same(ReportQuoting.inline(name), "“" + name + "”"))
         }
@@ -205,6 +229,12 @@ import Testing
         #expect(ReportQuoting.field("1\n2\r3\t4\u{07}5\u{7F}6\u{85}7")
                 == "\"1" + bs + "n2" + bs + "r3" + bs + "t4" + bs + "u00075" + bs + "u007F6" + bs + "u00857\"")
         #expect(ReportQuoting.field("x\u{2028}y\u{202E}z") == "\"x" + bs + "u2028y" + bs + "u202Ez\"")
+        // Invisible formatting characters: a name that looks like another is told apart.
+        #expect(ReportQuoting.field("a\u{200B}.txt") == "\"a" + bs + "u200B.txt\"")
+        #expect(ReportQuoting.field("\u{FEFF}a.txt") == "\"" + bs + "uFEFFa.txt\"")
+        #expect(ReportQuoting.field("soft\u{00AD}hyphen") == "\"soft" + bs + "u00ADhyphen\"")
+        #expect(ReportQuoting.field("word\u{2060}joiner") == "\"word" + bs + "u2060joiner\"")
+        #expect(ReportQuoting.field("tag\u{E0001}") == "\"tag" + bs + "uDB40" + bs + "uDC01\"")
         #expect(ReportQuoting.inline("a → b") == "\"a → b\"")
         // Names are never normalized: "é" stays one character or two, as it was.
         #expect(same(ReportQuoting.field("cafe\u{301}"), "cafe\u{301}"))
@@ -361,6 +391,22 @@ private func makeFolders(_ root: String, _ relativePath: String) -> Bool {
         if mkdir(path, 0o755) != 0 && errno != EEXIST { return false }
     }
     return true
+}
+
+/// `relativePath` as the volume spells it: HFS+ stores names decomposed, other disks as given.
+private func onDiskPath(_ root: String, _ relativePath: String) -> String? {
+    var target = stat()
+    guard !relativePath.isEmpty, lstat(root + "/" + relativePath, &target) == 0 else { return nil }
+    let parent = PathUtilities.parent(relativePath)
+    let parentOnDisk = parent.isEmpty ? "" : (onDiskPath(root, parent) ?? parent) + "/"
+    guard case .success(let names) = FileSystemPrimitives.listDirectory(root + "/" + parentOnDisk) else { return nil }
+    for name in names {
+        var other = stat()
+        if lstat(root + "/" + parentOnDisk + name, &other) == 0, other.st_ino == target.st_ino, other.st_dev == target.st_dev {
+            return parentOnDisk + name
+        }
+    }
+    return nil
 }
 
 private func readFile(_ path: String) -> String? {

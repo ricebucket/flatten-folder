@@ -9,6 +9,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var currentSession: FlattenSession?
     private var resultsWindows: [ResultsWindowController] = []
     private var welcomeWindow: WelcomeWindowController?
+    /// The "choose a folder" panel is open.
+    private var isChoosingFolder = false
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         NSApp.mainMenu = MainMenu.build()
@@ -33,6 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 enqueue(url)
             }
         }
+        quitIfIdle()  // e.g. a malformed request, which names no folder
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
@@ -41,7 +44,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let session = currentSession, session.isMovingFiles else { return .terminateNow }
         let alert = NSAlert()
-        alert.messageText = String(localized: "\(ReportQuoting.inline(session.folderName)) is still being flattened")
+        alert.messageText = String(localized: "\(ReportQuoting.inline(session.folderName)) is still being flattened.")
         alert.informativeText = String(localized: "Click Stop in its progress window first, or wait for it to finish.")
         alert.runModal()
         return .terminateCancel
@@ -96,9 +99,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.prompt = String(localized: "Flatten…")
         panel.message = String(localized: "Choose a folder to flatten. You’ll be asked to confirm before anything moves.")
         NSApp.activate()
-        if panel.runModal() == .OK, let folder = panel.url {
+        isChoosingFolder = true
+        let response = panel.runModal()
+        isChoosingFolder = false
+        if response == .OK, let folder = panel.url {
             enqueue(folder)
         }
+        quitIfIdle()
     }
 
     // MARK: - Welcome window
@@ -120,7 +127,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The app only runs while it has something to do or show.
     private func quitIfIdle() {
         DispatchQueue.main.async { [self] in
-            guard currentSession == nil, pendingFolders.isEmpty, resultsWindows.isEmpty, welcomeWindow == nil
+            guard currentSession == nil, pendingFolders.isEmpty, resultsWindows.isEmpty, welcomeWindow == nil,
+                  !isChoosingFolder
             else { return }
             NSApp.terminate(nil)
         }
